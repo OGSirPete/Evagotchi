@@ -48,7 +48,7 @@ def load(path: Path = DEFAULT_SAVE_PATH) -> tuple[EvaState, datetime]:
             health=data["health"],
             life_stage=LifeStage(data["life_stage"]),
             is_locked_out=data["is_locked_out"],
-            first_boot_date=data.get("first_boot_date", ""),
+            first_boot_date=data["first_boot_date"],
             last_saved_at=last_saved_raw,
             last_apology_at=data.get("last_apology_at", ""),
         )

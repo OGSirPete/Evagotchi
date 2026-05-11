@@ -37,7 +37,7 @@ def feed(state: EvaState, food: dict, traits: dict) -> None:
 
 def give_gift(state: EvaState, gift: dict, traits: dict) -> None:
     bonus = traits.get("gift_preferences", {}).get(gift["name"], 0)
-    state.happiness = min(100.0, state.happiness + gift["happiness_boost"] + bonus)
+    state.happiness = max(0.0, min(100.0, state.happiness + gift["happiness_boost"] + bonus))
 
 
 def apply_minigame_result(state: EvaState, won: bool) -> None:
