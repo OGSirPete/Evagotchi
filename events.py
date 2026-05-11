@@ -31,6 +31,7 @@ def get_life_stage(first_boot_date: str, now: datetime) -> LifeStage:
 
 def apply_decay(state: EvaState, elapsed_seconds: float, sleeping: bool) -> None:
     """Mutates state in-place based on elapsed real seconds."""
+    elapsed_seconds = max(0.0, elapsed_seconds)
     if sleeping:
         state.energy = min(100.0, state.energy + _ENERGY_RECHARGE_PS * elapsed_seconds)
         return
@@ -41,9 +42,13 @@ def apply_decay(state: EvaState, elapsed_seconds: float, sleeping: bool) -> None
     state.happiness = max(0.0, state.happiness - _HAPPINESS_DECAY_PS * mult * elapsed_seconds)
     state.energy = max(0.0, state.energy - _ENERGY_DECAY_PS * mult * elapsed_seconds)
 
-    zero_count = (1 if state.hunger == 0.0 else 0) + (1 if state.energy == 0.0 else 0)
+    zero_count = (
+        (1 if state.hunger == 0.0 else 0)
+        + (1 if state.happiness == 0.0 else 0)
+        + (1 if state.energy == 0.0 else 0)
+    )
     if zero_count > 0:
-        state.health = max(0.0, state.health - _HEALTH_DECAY_PS * zero_count * elapsed_seconds)
+        state.health = max(0.0, state.health - _HEALTH_DECAY_PS * mult * zero_count * elapsed_seconds)
 
     if state.health <= 0.0 and not state.is_locked_out:
         state.is_locked_out = True

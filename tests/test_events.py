@@ -137,3 +137,52 @@ def test_no_health_decay_during_sleep():
     state = EvaState(hunger=0.0, health=50.0)
     apply_decay(state, 3600, sleeping=True)
     assert state.health == 50.0
+
+
+def test_health_decays_when_happiness_zero():
+    state = EvaState(happiness=0.0, health=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state, 60, sleeping=False)
+    assert state.health < 100.0
+
+
+def test_baby_health_decays_slower_than_teen():
+    state_baby = EvaState(hunger=0.0, health=100.0, life_stage=LifeStage.BABY)
+    state_teen = EvaState(hunger=0.0, health=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_baby, 60, sleeping=False)
+    apply_decay(state_teen, 60, sleeping=False)
+    assert state_baby.health > state_teen.health
+
+
+def test_life_stage_update_affects_decay():
+    from datetime import date
+    state = EvaState(hunger=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state, 3600, sleeping=False)
+    assert state.hunger < 100.0
+
+
+def test_is_sleeping_at_10pm():
+    assert is_sleeping(datetime(2024, 1, 1, 22, 0)) is True
+
+
+def test_zero_elapsed_is_noop():
+    state = EvaState(hunger=75.0, happiness=80.0, energy=90.0)
+    apply_decay(state, 0, sleeping=False)
+    assert state.hunger == 75.0
+    assert state.happiness == 80.0
+    assert state.energy == 90.0
+
+
+def test_adult_decays_at_full_rate():
+    state_adult = EvaState(hunger=100.0, life_stage=LifeStage.ADULT)
+    state_teen = EvaState(hunger=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_adult, 3600, sleeping=False)
+    apply_decay(state_teen, 3600, sleeping=False)
+    assert state_adult.hunger == pytest.approx(state_teen.hunger, abs=0.01)
+
+
+def test_negative_elapsed_is_noop():
+    state = EvaState(hunger=50.0, happiness=50.0, energy=50.0)
+    apply_decay(state, -100, sleeping=False)
+    assert state.hunger == 50.0
+    assert state.happiness == 50.0
+    assert state.energy == 50.0
