@@ -39,7 +39,10 @@ def play_trivia(questions: list[dict]) -> bool:
         print(f"    {i}. {opt}")
     answer = input("  Your answer (number): ").strip()
     try:
-        chosen = q["options"][int(answer) - 1]
+        idx = int(answer) - 1
+        if idx < 0:
+            raise IndexError
+        chosen = q["options"][idx]
     except (ValueError, IndexError):
         print("  Invalid choice. Eva sighs.")
         return False

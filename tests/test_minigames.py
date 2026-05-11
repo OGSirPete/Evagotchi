@@ -76,3 +76,32 @@ def test_reaction_game_baby_has_looser_threshold():
             with patch("time.time", side_effect=[0.0, 2.5]):
                 with patch("builtins.input", return_value=""):
                     assert play_reaction_game(LifeStage.BABY) is True
+
+
+def test_trivia_zero_input_loses():
+    # "0" would resolve to options[-1] = "C" (correct!) without the fix
+    questions = [{"question": "Q?", "options": ["A", "B", "C"], "correct": "C"}]
+    with patch("builtins.input", return_value="0"):
+        assert play_trivia(questions) is False
+
+
+def test_rps_tied_series_eva_wins():
+    # R1: player wins (rock vs scissors), R2: Eva wins (rock vs paper), R3: tie (rock vs rock) → 1-1 → Eva wins
+    with patch("random.choices", side_effect=[["scissors"], ["paper"], ["rock"]]):
+        with patch("builtins.input", side_effect=["rock", "rock", "rock"]):
+            assert play_rps("scissors") is False
+
+
+def test_reaction_game_adult_threshold():
+    # ADULT has same threshold as TEEN (2.0s); fast response wins
+    with patch("random.uniform", return_value=1.0):
+        with patch("time.sleep"):
+            with patch("time.time", side_effect=[0.0, 1.5]):
+                with patch("builtins.input", return_value=""):
+                    assert play_reaction_game(LifeStage.ADULT) is True
+
+
+def test_rps_invalid_input_eva_wins_without_choices():
+    # all invalid moves — Eva accumulates wins purely from invalid input, no random.choices needed
+    with patch("builtins.input", side_effect=["banana", "banana", "banana"]):
+        assert play_rps("rock") is False
