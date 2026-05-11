@@ -40,6 +40,7 @@ def load(path: Path = DEFAULT_SAVE_PATH) -> tuple[EvaState, datetime]:
     except json.JSONDecodeError as e:
         raise SaveFileError(f"Save file is corrupt: {path}") from e
     try:
+        last_saved_raw = data["last_saved_at"]
         state = EvaState(
             hunger=data["hunger"],
             happiness=data["happiness"],
@@ -48,12 +49,12 @@ def load(path: Path = DEFAULT_SAVE_PATH) -> tuple[EvaState, datetime]:
             life_stage=LifeStage(data["life_stage"]),
             is_locked_out=data["is_locked_out"],
             first_boot_date=data.get("first_boot_date", ""),
-            last_saved_at=data.get("last_saved_at", ""),
+            last_saved_at=last_saved_raw,
             last_apology_at=data.get("last_apology_at", ""),
         )
+        last_saved = datetime.fromisoformat(last_saved_raw)
     except (KeyError, ValueError) as e:
         raise SaveFileError(f"Save file has unexpected schema: {e}") from e
-    last_saved = datetime.fromisoformat(data["last_saved_at"])
     return state, last_saved
 
 
