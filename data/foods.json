@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Strawberry",
+    "hunger_restore": 20,
+    "happiness_modifier": 10,
+    "health_modifier": 2,
+    "description": "Fresh and sweet. Eva loves these."
+  },
+  {
+    "name": "Pizza",
+    "hunger_restore": 40,
+    "happiness_modifier": 5,
+    "health_modifier": -2,
+    "description": "Cheesy and filling."
+  },
+  {
+    "name": "Salad",
+    "hunger_restore": 15,
+    "happiness_modifier": -5,
+    "health_modifier": 5,
+    "description": "Healthy but boring."
+  }
+]

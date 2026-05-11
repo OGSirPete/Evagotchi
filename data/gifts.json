@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Plushie",
+    "happiness_boost": 25,
+    "description": "A soft toy. She loves it."
+  },
+  {
+    "name": "Flowers",
+    "happiness_boost": 20,
+    "description": "A little bouquet."
+  }
+]

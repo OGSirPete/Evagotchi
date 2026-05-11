@@ -1,0 +1,10 @@
+{
+  "food_preferences": {
+    "Strawberry": 10
+  },
+  "gift_preferences": {
+    "Plushie": 5
+  },
+  "rps_bias": "scissors",
+  "apology_response": "Fine... but don't let it happen again."
+}
