@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 
@@ -30,8 +31,8 @@ def load_trivia() -> list[dict]:
 def feed(state: EvaState, food: dict, traits: dict) -> None:
     bonus = traits.get("food_preferences", {}).get(food["name"], 0)
     state.hunger = min(100.0, state.hunger + food["hunger_restore"])
-    state.happiness = min(100.0, state.happiness + food.get("happiness_modifier", 0) + bonus)
-    state.health = min(100.0, state.health + food.get("health_modifier", 0))
+    state.happiness = max(0.0, min(100.0, state.happiness + food.get("happiness_modifier", 0) + bonus))
+    state.health = max(0.0, min(100.0, state.health + food.get("health_modifier", 0)))
 
 
 def give_gift(state: EvaState, gift: dict, traits: dict) -> None:
@@ -54,7 +55,7 @@ def apologize(state: EvaState, now: datetime) -> tuple[EvaState, str]:
     if state.last_apology_at:
         elapsed = (now - datetime.fromisoformat(state.last_apology_at)).total_seconds()
         if elapsed < APOLOGY_COOLDOWN_SECONDS:
-            remaining = int(APOLOGY_COOLDOWN_SECONDS - elapsed)
+            remaining = math.ceil(APOLOGY_COOLDOWN_SECONDS - elapsed)
             return state, f"Eva needs {remaining}s before she's ready to hear it."
 
     state.last_apology_at = now.isoformat(timespec="seconds")

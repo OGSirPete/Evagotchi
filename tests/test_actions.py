@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+import pytest
 from eva import EvaState, LifeStage
 from actions import feed, give_gift, apply_minigame_result, apologize, get_available_actions
 
@@ -113,8 +114,6 @@ def test_apologize_cooldown_blocks_spam():
 # --- Available actions ---
 
 def test_no_actions_while_sleeping():
-    from unittest.mock import patch
-    from datetime import datetime
     state = EvaState()
     sleeping_time = datetime(2024, 1, 1, 23, 0)
     actions = get_available_actions(state, sleeping_time)
@@ -138,3 +137,43 @@ def test_full_action_list_when_normal():
     assert "Play mini-game" in actions
     assert "Put to sleep" in actions
     assert "Give gift" in actions
+
+
+def test_feed_negative_happiness_modifier_floors_at_zero():
+    state = EvaState(happiness=3.0, hunger=50.0)
+    food = {"name": "Salad", "hunger_restore": 15, "happiness_modifier": -5, "health_modifier": 0}
+    feed(state, food, {})
+    assert state.happiness == 0.0
+
+
+def test_feed_negative_health_modifier_floors_at_zero():
+    state = EvaState(health=1.0, hunger=50.0)
+    food = {"name": "Pizza", "hunger_restore": 40, "happiness_modifier": 0, "health_modifier": -2}
+    feed(state, food, {})
+    assert state.health == 0.0
+
+
+def test_apologize_accepted_after_cooldown_expires():
+    state = EvaState(is_locked_out=True, health=0.0)
+    now = datetime(2024, 1, 1, 12, 0)
+    apologize(state, now)
+    state.is_locked_out = True
+    state.health = 0.0
+    after_cooldown = now + timedelta(seconds=61)
+    new_state, msg = apologize(state, after_cooldown)
+    assert msg == "accepted"
+    assert new_state.is_locked_out is False
+
+
+import pytest as _pytest
+@_pytest.mark.parametrize("hour,expected_empty", [
+    (22, True),
+    (21, False),
+    (7, True),
+    (8, False),
+])
+def test_available_actions_sleep_boundaries(hour, expected_empty):
+    state = EvaState()
+    t = datetime(2024, 1, 1, hour, 0)
+    result = get_available_actions(state, t)
+    assert (result == []) == expected_empty
