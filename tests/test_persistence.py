@@ -69,3 +69,42 @@ def test_is_save_present_false_when_missing(tmp_path):
 def test_is_save_present_true_after_save(tmp_save):
     save(EvaState(), tmp_save)
     assert is_save_present(tmp_save) is True
+
+
+def test_load_missing_file_raises_save_file_error(tmp_path):
+    from persistence import SaveFileError
+    with pytest.raises(SaveFileError):
+        load(tmp_path / "nonexistent.json")
+
+
+def test_load_corrupt_json_raises_save_file_error(tmp_save):
+    from persistence import SaveFileError
+    tmp_save.write_text("not json {{{", encoding="utf-8")
+    with pytest.raises(SaveFileError):
+        load(tmp_save)
+
+
+def test_load_missing_key_raises_save_file_error(tmp_save):
+    from persistence import SaveFileError
+    tmp_save.write_text('{"hunger": 50}', encoding="utf-8")
+    with pytest.raises(SaveFileError):
+        load(tmp_save)
+
+
+def test_load_unknown_life_stage_raises_save_file_error(tmp_save):
+    from persistence import SaveFileError
+    import json as _json
+    data = {"hunger": 50.0, "happiness": 50.0, "energy": 50.0, "health": 50.0,
+            "life_stage": "dragon", "is_locked_out": False,
+            "first_boot_date": "", "last_saved_at": "2024-01-01T12:00:00",
+            "last_apology_at": ""}
+    tmp_save.write_text(_json.dumps(data), encoding="utf-8")
+    with pytest.raises(SaveFileError):
+        load(tmp_save)
+
+
+def test_round_trip_last_saved_at_is_populated(tmp_save):
+    state = EvaState()
+    save(state, tmp_save)
+    loaded, _ = load(tmp_save)
+    assert loaded.last_saved_at != ""
