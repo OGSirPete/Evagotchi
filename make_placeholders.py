@@ -35,11 +35,11 @@ def _write_wav(path: Path, duration_ms: int = 100) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
         num_frames = int(44100 * duration_ms / 1000)
-        with wave.open(str(path), "w") as f:
+        with wave.open(path, "w") as f:
             f.setnchannels(1)
             f.setsampwidth(2)
             f.setframerate(44100)
-            f.writeframes(struct.pack("<" + "h" * num_frames, *([0] * num_frames)))
+            f.writeframes(b'\x00' * (num_frames * 2))
         print(f"  created {path}")
     else:
         print(f"  exists  {path}")
