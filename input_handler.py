@@ -93,6 +93,10 @@ def _wait_keyboard() -> str:
 
 def _wait_gpio() -> str:
     while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                raise SystemExit
         if _gpio_left   and _gpio_left.is_pressed:
             while _gpio_left.is_pressed:   pygame.time.wait(10)
             return "left"

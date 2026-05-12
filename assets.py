@@ -49,18 +49,22 @@ def get_frames(assets: Assets, state: str) -> list[pygame.Surface]:
     return [_make_fallback(_FALLBACK_EVA_COLOR, (32, 32))]
 
 
-def play_sfx(assets: Assets, name: str) -> None:
-    """Play a sound effect by name. Silent no-op if not loaded."""
+def play_sfx(assets: "Assets | None", name: str) -> None:
+    """Play a sound effect by name. Silent no-op if not loaded or assets is None."""
+    if assets is None:
+        return
     sound = assets.sounds.get(name)
     if sound is not None:
         sound.play()
 
 
-def play_music(assets: Assets, name: str) -> None:
+def play_music(assets: "Assets | None", name: str) -> None:
     """Play a music track once using a Sound channel (not pygame.mixer.music).
     Sufficient for short win jingles; replace with mixer.music if looping is needed.
-    Silent no-op if not loaded.
+    Silent no-op if not loaded or assets is None.
     """
+    if assets is None:
+        return
     sound = assets.sounds.get(name)
     if sound is not None:
         sound.play()
