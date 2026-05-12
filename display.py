@@ -1,62 +1,325 @@
+"""pygame display renderer — replaces the terminal display stub."""
 from __future__ import annotations
 
-import os
+import time
 
+import pygame
+
+from assets import Assets, get_frames
 from eva import EvaState, LifeStage
 
-_STAGE_ART = {
-    LifeStage.BABY:  "(˘³˘)♡",
-    LifeStage.TEEN:  "(◠‿◠)✌",
-    LifeStage.ADULT: "♡(˘▽˘)♡",
+# ── module-level state ────────────────────────────────────────────────────────
+_W: int = 240
+_H: int = 320
+_canvas: pygame.Surface | None = None   # logical 240×320 — all drawing targets this
+_screen: pygame.Surface | None = None   # actual window (scaled on desktop)
+_assets: Assets | None = None
+_config: dict = {}
+_clock:  pygame.time.Clock | None = None
+
+_happy_until:  float = 0.0              # epoch seconds; happy sprite shown until this
+_anim_frames:  dict[str, int]   = {}    # current frame index per state name
+_anim_elapsed: dict[str, float] = {}    # elapsed since last frame advance per state
+
+_selected_icon: int = 0                 # 0 = Stats, 1 = Menu
+_canvas_snapshot: pygame.Surface | None = None  # saved before an overlay is drawn
+
+# ── palette ───────────────────────────────────────────────────────────────────
+_BG_COLOR     = (15,  15,  35)
+_ICON_ROW_BG  = (20,  20,  20)
+_OVERLAY_ALPHA = 180
+_TEXT_COLOR   = (220, 220, 220)
+_DIM_TEXT     = (130, 130, 130)
+_HIGHLIGHT    = (255, 255, 100)
+_STAT_COLORS  = {
+    "Hunger":    (255, 165,   0),
+    "Happiness": (255, 220,   0),
+    "Energy":    (100, 200, 255),
+    "Health":    (255,  80,  80),
 }
-_GRUMPY_ART = "(╯°□°）╯"
-_BAR_WIDTH = 15
 
 
-def _bar(value: float) -> str:
-    filled = int((max(0.0, min(100.0, value)) / 100.0) * _BAR_WIDTH)
-    return "█" * filled + "░" * (_BAR_WIDTH - filled)
+# ── public API ────────────────────────────────────────────────────────────────
 
+def init(config: dict, assets: Assets) -> None:
+    """Initialise pygame display. Must be called once before any render function."""
+    global _canvas, _screen, _assets, _config, _clock, _W, _H
 
-def clear_screen() -> None:
-    os.system("cls" if os.name == "nt" else "clear")
+    _config = config
+    _assets = assets
+    _W = config["screen"]["width"]
+    _H = config["screen"]["height"]
+
+    if config.get("hardware") == "pi":
+        import os
+        os.environ["SDL_FBDEV"]      = config.get("sdl_fbdev", "/dev/fb1")
+        os.environ["SDL_VIDEODRIVER"] = "fbcon"
+        os.environ["SDL_NOMOUSE"]    = "1"
+
+    pygame.display.init()
+    pygame.font.init()
+    try:
+        pygame.mixer.init()
+    except Exception:
+        pass
+
+    scale   = _get_scale()
+    _screen = pygame.display.set_mode((_W * scale, _H * scale))
+    pygame.display.set_caption("Evagotchi")
+    _canvas = pygame.Surface((_W, _H))
+    _clock  = pygame.time.Clock()
 
 
 def render_state(state: EvaState) -> None:
-    clear_screen()
-    art = _GRUMPY_ART if state.is_locked_out else _STAGE_ART[state.life_stage]
-    stage = state.life_stage.value.capitalize()
-    print(f"\n  ╔══════════════════════════╗")
-    print(f"  ║        E V A G O T C H I ║")
-    print(f"  ║     {art:^20}  ║")
-    print(f"  ║  Stage: {stage:<17}  ║")
-    print(f"  ╠══════════════════════════╣")
-    print(f"  ║ Hunger    [{_bar(state.hunger)}] {int(state.hunger):3d} ║")
-    print(f"  ║ Happiness [{_bar(state.happiness)}] {int(state.happiness):3d} ║")
-    print(f"  ║ Energy    [{_bar(state.energy)}] {int(state.energy):3d} ║")
-    print(f"  ║ Health    [{_bar(state.health)}] {int(state.health):3d} ║")
-    print(f"  ╚══════════════════════════╝")
-    if state.is_locked_out:
-        print("\n  Eva is GRUMPY. She won't talk to you.")
-        print("  You need to apologize.\n")
+    """Draw Eva + icon row on the main screen."""
+    _canvas.fill(_BG_COLOR)
+    _draw_background()
+    _draw_eva(state)
+    _draw_icon_row()
+    _present()
+
+
+def render_stats_overlay(state: EvaState) -> None:
+    """Draw semi-transparent stats overlay; Eva remains faintly visible behind it."""
+    _draw_overlay_bg()
+    font_t = pygame.font.SysFont(None, 30)
+    font_s = pygame.font.SysFont(None, 22)
+    font_h = pygame.font.SysFont(None, 18)
+
+    title = font_t.render("── Stats ──", True, _TEXT_COLOR)
+    _canvas.blit(title, (_W // 2 - title.get_width() // 2, 20))
+
+    stats = [
+        ("Hunger",    state.hunger),
+        ("Happiness", state.happiness),
+        ("Energy",    state.energy),
+        ("Health",    state.health),
+    ]
+    for i, (label, value) in enumerate(stats):
+        _draw_stat_row(label, value, 65 + i * 50, _STAT_COLORS[label], font_s)
+
+    hint = font_h.render("[Select] to close", True, _DIM_TEXT)
+    _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
+    _present()
 
 
 def render_sleeping() -> None:
-    clear_screen()
-    print("\n  ╔══════════════════════════╗")
-    print("  ║        E V A G O T C H I ║")
-    print("  ║     ( ᴗ˳ᴗ) 💤            ║")
-    print("  ║   Eva is sleeping...     ║")
-    print("  ║   Come back at 8 AM.     ║")
-    print("  ╚══════════════════════════╝\n")
+    """Full sleeping screen."""
+    _canvas.fill((5, 5, 20))
+    _draw_eva_sprite("sleeping")
+    font = pygame.font.SysFont(None, 24)
+    msg = font.render("Eva is sleeping…",   True, (100, 100, 200))
+    sub = font.render("Come back at 8 AM.", True, _DIM_TEXT)
+    _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
+    _canvas.blit(sub, (_W // 2 - sub.get_width() // 2, _H -  85))
+    _present()
 
 
 def render_menu(options: list[str]) -> None:
-    print("\n  What do you want to do?")
-    for i, opt in enumerate(options, 1):
-        print(f"    {i}. {opt}")
-    print()
+    """Draw semi-transparent menu overlay showing the first option highlighted.
+    input_handler.get_choice() takes over navigation from here.
+    """
+    _save_snapshot()
+    _draw_menu_overlay(options, selected=0)
+    _present()
 
 
 def render_message(msg: str) -> None:
-    print(f'\n  Eva: "{msg}"\n')
+    """Show a brief message overlay and trigger the happy animation."""
+    global _happy_until
+    happy_ms = _config.get("animations", {}).get("happy_duration_ms", 2000)
+    _happy_until = time.time() + happy_ms / 1000.0
+
+    _draw_overlay_bg()
+    font = pygame.font.SysFont(None, 26)
+    hint = pygame.font.SysFont(None, 18)
+    lines = _wrap_text(msg, font, _W - 40)
+    y = _H // 2 - len(lines) * 18
+    for line in lines:
+        surf = font.render(f'"{line}"', True, _TEXT_COLOR)
+        _canvas.blit(surf, (_W // 2 - surf.get_width() // 2, y))
+        y += 34
+    h = hint.render("[Select] to continue", True, _DIM_TEXT)
+    _canvas.blit(h, (_W // 2 - h.get_width() // 2, _H - 50))
+    _present()
+
+
+def clear_screen() -> None:
+    """No-op — pygame manages its own frame lifecycle."""
+    pass
+
+
+# ── icon-row helpers (called by input_handler) ────────────────────────────────
+
+def set_selected_icon(idx: int) -> None:
+    global _selected_icon
+    _selected_icon = idx % 2
+
+
+def get_selected_icon() -> int:
+    return _selected_icon
+
+
+def redraw_icon_row() -> None:
+    """Re-draw only the icon row and flip. Used during icon navigation."""
+    _draw_icon_row()
+    _present()
+
+
+# ── menu-overlay helpers (called by input_handler.get_choice) ─────────────────
+
+def update_menu_overlay(options: list[str], selected: int) -> None:
+    """Restore the pre-overlay snapshot, re-draw the menu overlay with new selection, flip."""
+    _restore_snapshot()
+    _draw_menu_overlay(options, selected)
+    _present()
+
+
+# ── internals ─────────────────────────────────────────────────────────────────
+
+def _get_scale() -> int:
+    if _config.get("hardware") == "pi":
+        return 1
+    return _config.get("screen", {}).get("scale", 1)
+
+
+def _present() -> None:
+    scale = _get_scale()
+    if scale > 1:
+        scaled = pygame.transform.scale(_canvas, (_W * scale, _H * scale))
+        _screen.blit(scaled, (0, 0))
+    else:
+        _screen.blit(_canvas, (0, 0))
+    pygame.display.flip()
+    _clock.tick(_config["screen"]["fps"])
+
+
+def _draw_background() -> None:
+    frames = _assets.textures.get("background")
+    if frames and frames[0]:
+        bg = pygame.transform.scale(frames[0], (_W, _H))
+        _canvas.blit(bg, (0, 0))
+
+
+def _get_current_state_name(state: EvaState) -> str:
+    if state.is_locked_out:
+        return "grumpy"
+    stage = state.life_stage.value  # "baby" | "teen" | "adult"
+    if time.time() < _happy_until:
+        return f"{stage}_happy"
+    return f"{stage}_idle"
+
+
+def _anim_fps_for(state_name: str) -> float:
+    anims = _config.get("animations", {})
+    if "idle"     in state_name: return float(anims.get("idle_fps",     2))
+    if "happy"    in state_name: return float(anims.get("happy_fps",    8))
+    if "grumpy"   in state_name: return float(anims.get("grumpy_fps",   4))
+    return                               float(anims.get("sleeping_fps", 1))
+
+
+def _advance_frame(state_name: str) -> int:
+    dt       = 1.0 / max(1, _config.get("screen", {}).get("fps", 15))
+    fps      = _anim_fps_for(state_name)
+    elapsed  = _anim_elapsed.get(state_name, 0.0) + dt
+    dur      = 1.0 / fps
+    frame    = _anim_frames.get(state_name, 0)
+    while elapsed >= dur:
+        elapsed -= dur
+        frame   += 1
+    _anim_elapsed[state_name] = elapsed
+    _anim_frames[state_name]  = frame
+    return frame % len(get_frames(_assets, state_name))
+
+
+def _draw_eva(state: EvaState) -> None:
+    _draw_eva_sprite(_get_current_state_name(state))
+
+
+def _draw_eva_sprite(state_name: str) -> None:
+    idx    = _advance_frame(state_name)
+    frames = get_frames(_assets, state_name)
+    sprite = frames[idx]
+    char_h = _H - 50
+    rw, rh = sprite.get_size()
+    scale  = min((char_h * 0.70) / rh, (_W * 0.70) / rw)
+    sw     = max(1, int(rw * scale))
+    sh     = max(1, int(rh * scale))
+    scaled = pygame.transform.scale(sprite, (sw, sh))
+    _canvas.blit(scaled, ((_W - sw) // 2, (char_h - sh) // 2))
+
+
+def _draw_icon_row() -> None:
+    iy = _H - 50
+    pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, iy, _W, 50))
+    font = pygame.font.SysFont(None, 18)
+    icons = [("icon_stats", "Stats", _W // 4), ("icon_menu", "Menu", 3 * _W // 4)]
+    for i, (tex, label, cx) in enumerate(icons):
+        selected = (i == _selected_icon)
+        color    = _HIGHLIGHT if selected else (60, 60, 60)
+        pygame.draw.rect(_canvas, color, (cx - 18, iy + 4, 36, 30), 2)
+        frames = _assets.textures.get(tex)
+        if frames and frames[0]:
+            icon = pygame.transform.scale(frames[0], (26, 24))
+            _canvas.blit(icon, (cx - 13, iy + 7))
+        lbl = font.render(label, True, _HIGHLIGHT if selected else _DIM_TEXT)
+        _canvas.blit(lbl, (cx - lbl.get_width() // 2, iy + 34))
+
+
+def _draw_overlay_bg() -> None:
+    overlay = pygame.Surface((_W, _H), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, _OVERLAY_ALPHA))
+    _canvas.blit(overlay, (0, 0))
+
+
+def _draw_stat_row(label: str, value: float, y: int, color: tuple, font: pygame.font.Font) -> None:
+    bar_x, bar_w, bar_h = 90, _W - 110, 11
+    lbl = font.render(label, True, _TEXT_COLOR)
+    _canvas.blit(lbl, (10, y))
+    pygame.draw.rect(_canvas, (40, 40, 40), (bar_x, y + 3, bar_w, bar_h))
+    filled = int(max(0.0, min(100.0, value)) / 100.0 * bar_w)
+    if filled > 0:
+        pygame.draw.rect(_canvas, color, (bar_x, y + 3, filled, bar_h))
+    val = font.render(str(int(value)), True, _TEXT_COLOR)
+    _canvas.blit(val, (_W - 28, y))
+
+
+def _draw_menu_overlay(options: list[str], selected: int) -> None:
+    _draw_overlay_bg()
+    font_t = pygame.font.SysFont(None, 26)
+    font_i = pygame.font.SysFont(None, 28)
+    font_h = pygame.font.SysFont(None, 18)
+
+    title = font_t.render("── Menu ──", True, _TEXT_COLOR)
+    _canvas.blit(title, (_W // 2 - title.get_width() // 2, 30))
+
+    item = font_i.render(f"< {options[selected]} >", True, _HIGHLIGHT)
+    _canvas.blit(item, (_W // 2 - item.get_width() // 2, _H // 2 - 20))
+
+    hint = font_h.render("[Select] to confirm", True, _DIM_TEXT)
+    _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
+
+
+def _save_snapshot() -> None:
+    global _canvas_snapshot
+    _canvas_snapshot = _canvas.copy()
+
+
+def _restore_snapshot() -> None:
+    if _canvas_snapshot is not None:
+        _canvas.blit(_canvas_snapshot, (0, 0))
+
+
+def _wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
+    words, lines, current = text.split(), [], ""
+    for word in words:
+        test = f"{current} {word}".strip()
+        if font.size(test)[0] <= max_w:
+            current = test
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines or [text]
