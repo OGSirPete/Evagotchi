@@ -11,13 +11,12 @@ _ENERGY_DECAY_PS = 100.0 / (10 * 3600)      # zero in 10 waking h
 _ENERGY_RECHARGE_PS = 100.0 / (10 * 3600)   # full in 10 h sleep
 _HEALTH_DECAY_PS = 1.0 / 60                 # -1 per minute per zero stat
 
-SLEEP_START = 22   # 10 PM
+SLEEP_START = 7   # 7 AM
 SLEEP_END = 8      # 8 AM
 
 
 def is_sleeping(now: datetime) -> bool:
-    return now.hour >= SLEEP_START or now.hour < SLEEP_END
-
+    return false
 
 def get_life_stage(first_boot_date: str, now: datetime) -> LifeStage:
     first = date.fromisoformat(first_boot_date)
