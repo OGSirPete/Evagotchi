@@ -1,0 +1,52 @@
+{
+  "ui": {
+    "window_title": "Evagotchi",
+    "stats_header": "── Stats ──",
+    "stat_hunger": "Hunger",
+    "stat_happiness": "Happiness",
+    "stat_energy": "Energy",
+    "stat_health": "Health",
+    "stats_close_hint": "[Select] to close",
+    "menu_header": "── Menu ──",
+    "menu_confirm_hint": "[Select] to confirm",
+    "message_continue_hint": "[Select] to continue",
+    "icon_stats": "Stats",
+    "icon_menu": "Menu",
+    "sleeping_message": "Eva is sleeping…",
+    "sleeping_hint": "Come back at 8 AM."
+  },
+  "actions": {
+    "feed": "Feed",
+    "play": "Play mini-game",
+    "sleep": "Put to sleep",
+    "gift": "Give gift",
+    "apologize": "Apologize",
+    "back": "Back"
+  },
+  "responses": {
+    "feed": "Mmmm, {name}!",
+    "gift": "Oh, {name}! Thank you! 🎁",
+    "sleep": "Good night... 💤",
+    "apology_not_upset": "Eva isn't upset right now.",
+    "apology_cooldown": "Eva needs {remaining}s before she's ready to hear it."
+  },
+  "minigames": {
+    "menu_reaction": "Reaction game",
+    "menu_trivia": "Trivia",
+    "menu_rps": "Rock-Paper-Scissors",
+    "reaction_get_ready": "Get ready...",
+    "reaction_press_now": ">>> PRESS NOW! <<<",
+    "reaction_result": "Time: {elapsed:.2f}s  ({outcome})",
+    "reaction_win_outcome": "WIN! 🎉",
+    "reaction_lose_outcome": "TOO SLOW 😔",
+    "trivia_no_questions": "No trivia questions available.",
+    "trivia_correct": "Correct! 🎉",
+    "trivia_wrong": "Wrong. It was: {correct}",
+    "rps_intro": "Rock, Paper, Scissors — best of 3!",
+    "rps_tie": "Eva chose: {eva_move}\nTie!",
+    "rps_player_wins_round": "Eva chose: {eva_move}\nYou win this round!",
+    "rps_eva_wins_round": "Eva chose: {eva_move}\nEva wins this round!",
+    "rps_player_wins": "You won! Eva is happy. 🎉",
+    "rps_eva_wins": "Eva wins! She's smug. 😏"
+  }
+}

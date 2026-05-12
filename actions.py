@@ -7,6 +7,7 @@ from pathlib import Path
 
 from eva import EvaState
 from events import is_sleeping
+from strings import get_strings
 
 DATA_DIR = Path(__file__).parent / "data"
 APOLOGY_COOLDOWN_SECONDS = 60
@@ -49,14 +50,15 @@ def apply_minigame_result(state: EvaState, won: bool) -> None:
 
 
 def apologize(state: EvaState, now: datetime) -> tuple[EvaState, str]:
+    S = get_strings()
     if not state.is_locked_out:
-        return state, "Eva isn't upset right now."
+        return state, S["responses"]["apology_not_upset"]
 
     if state.last_apology_at:
         elapsed = (now - datetime.fromisoformat(state.last_apology_at)).total_seconds()
         if elapsed < APOLOGY_COOLDOWN_SECONDS:
             remaining = math.ceil(APOLOGY_COOLDOWN_SECONDS - elapsed)
-            return state, f"Eva needs {remaining}s before she's ready to hear it."
+            return state, S["responses"]["apology_cooldown"].format(remaining=remaining)
 
     state.last_apology_at = now.isoformat(timespec="seconds")
     state.is_locked_out = False
@@ -65,8 +67,9 @@ def apologize(state: EvaState, now: datetime) -> tuple[EvaState, str]:
 
 
 def get_available_actions(state: EvaState, now: datetime) -> list[str]:
+    S = get_strings()
     if is_sleeping(now):
         return []
     if state.is_locked_out:
-        return ["Apologize"]
-    return ["Feed", "Play mini-game", "Put to sleep", "Give gift"]
+        return [S["actions"]["apologize"]]
+    return [S["actions"]["feed"], S["actions"]["play"], S["actions"]["sleep"], S["actions"]["gift"]]

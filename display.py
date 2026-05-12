@@ -7,6 +7,7 @@ import pygame
 
 from assets import Assets, get_frames
 from eva import EvaState
+from strings import get_strings
 
 # ── module-level state ────────────────────────────────────────────────────────
 _W: int = 240
@@ -34,24 +35,28 @@ _OVERLAY_ALPHA = 180
 _TEXT_COLOR   = (220, 220, 220)
 _DIM_TEXT     = (130, 130, 130)
 _HIGHLIGHT    = (255, 255, 100)
-_STAT_COLORS  = {
-    "Hunger":    (255, 165,   0),
-    "Happiness": (255, 220,   0),
-    "Energy":    (100, 200, 255),
-    "Health":    (255,  80,  80),
-}
+_STAT_COLORS  = {}  # Initialized in init()
 
 
 # ── public API ────────────────────────────────────────────────────────────────
 
 def init(config: dict, assets: Assets) -> None:
     """Initialise pygame display. Must be called once before any render function."""
-    global _canvas, _screen, _assets, _config, _clock, _W, _H, _fonts, _scale
+    global _canvas, _screen, _assets, _config, _clock, _W, _H, _fonts, _scale, _STAT_COLORS
 
+    S = get_strings()
     _config = config
     _assets = assets
     _W = config["screen"]["width"]
     _H = config["screen"]["height"]
+
+    # Initialize stat colors with localized names
+    _STAT_COLORS = {
+        S["ui"]["stat_hunger"]:    (255, 165,   0),
+        S["ui"]["stat_happiness"]: (255, 220,   0),
+        S["ui"]["stat_energy"]:    (100, 200, 255),
+        S["ui"]["stat_health"]:    (255,  80,  80),
+    }
 
     if config.get("hardware") == "pi":
         import os
@@ -77,7 +82,7 @@ def init(config: dict, assets: Assets) -> None:
 
     scale   = _get_scale()
     _screen = pygame.display.set_mode((_W * scale, _H * scale))
-    pygame.display.set_caption("Evagotchi")
+    pygame.display.set_caption(S["ui"]["window_title"])
     _canvas = pygame.Surface((_W, _H))
     _clock  = pygame.time.Clock()
 
@@ -95,36 +100,38 @@ def render_state(state: EvaState) -> None:
 
 def render_stats_overlay(state: EvaState) -> None:
     """Draw semi-transparent stats overlay; Eva remains faintly visible behind it."""
+    S = get_strings()
     _save_snapshot()
     _draw_overlay_bg()
     font_t = _fonts[30]
     font_s = _fonts[22]
     font_h = _fonts[18]
 
-    title = font_t.render("── Stats ──", True, _TEXT_COLOR)
+    title = font_t.render(S["ui"]["stats_header"], True, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 20))
 
     stats = [
-        ("Hunger",    state.hunger),
-        ("Happiness", state.happiness),
-        ("Energy",    state.energy),
-        ("Health",    state.health),
+        (S["ui"]["stat_hunger"],    state.hunger),
+        (S["ui"]["stat_happiness"], state.happiness),
+        (S["ui"]["stat_energy"],    state.energy),
+        (S["ui"]["stat_health"],    state.health),
     ]
     for i, (label, value) in enumerate(stats):
         _draw_stat_row(label, value, 65 + i * 50, _STAT_COLORS[label], font_s)
 
-    hint = font_h.render("[Select] to close", True, _DIM_TEXT)
+    hint = font_h.render(S["ui"]["stats_close_hint"], True, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
     _present()
 
 
 def render_sleeping() -> None:
     """Full sleeping screen."""
+    S = get_strings()
     _canvas.fill((5, 5, 20))
     _draw_eva_sprite("sleeping")
     font = _fonts[24]
-    msg = font.render("Eva is sleeping…",   True, (100, 100, 200))
-    sub = font.render("Come back at 8 AM.", True, _DIM_TEXT)
+    msg = font.render(S["ui"]["sleeping_message"],   True, (100, 100, 200))
+    sub = font.render(S["ui"]["sleeping_hint"], True, _DIM_TEXT)
     _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
     _canvas.blit(sub, (_W // 2 - sub.get_width() // 2, _H -  85))
     _present()
@@ -141,6 +148,7 @@ def render_menu(options: list[str]) -> None:
 
 def render_message(msg: str) -> None:
     """Show a brief message overlay and trigger the happy animation."""
+    S = get_strings()
     global _happy_until
     happy_ms = _config.get("animations", {}).get("happy_duration_ms", 2000)
     _happy_until = time.time() + happy_ms / 1000.0
@@ -154,7 +162,7 @@ def render_message(msg: str) -> None:
         surf = font.render(f'"{line}"', True, _TEXT_COLOR)
         _canvas.blit(surf, (_W // 2 - surf.get_width() // 2, y))
         y += 34
-    h = hint.render("[Select] to continue", True, _DIM_TEXT)
+    h = hint.render(S["ui"]["message_continue_hint"], True, _DIM_TEXT)
     _canvas.blit(h, (_W // 2 - h.get_width() // 2, _H - 50))
     _present()
 
@@ -270,10 +278,11 @@ def _draw_eva_sprite(state_name: str) -> None:
 
 
 def _draw_icon_row() -> None:
+    S = get_strings()
     iy = _H - 50
     pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, iy, _W, 50))
     font = _fonts[18]
-    icons = [("icon_stats", "Stats", _W // 4), ("icon_menu", "Menu", 3 * _W // 4)]
+    icons = [("icon_stats", S["ui"]["icon_stats"], _W // 4), ("icon_menu", S["ui"]["icon_menu"], 3 * _W // 4)]
     for i, (tex, label, cx) in enumerate(icons):
         selected = (i == _selected_icon)
         color    = _HIGHLIGHT if selected else (60, 60, 60)
@@ -305,18 +314,19 @@ def _draw_stat_row(label: str, value: float, y: int, color: tuple, font: pygame.
 
 
 def _draw_menu_overlay(options: list[str], selected: int) -> None:
+    S = get_strings()
     _draw_overlay_bg()
     font_t = _fonts[26]
     font_i = _fonts[28]
     font_h = _fonts[18]
 
-    title = font_t.render("── Menu ──", True, _TEXT_COLOR)
+    title = font_t.render(S["ui"]["menu_header"], True, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 30))
 
     item = font_i.render(f"< {options[selected]} >", True, _HIGHLIGHT)
     _canvas.blit(item, (_W // 2 - item.get_width() // 2, _H // 2 - 20))
 
-    hint = font_h.render("[Select] to confirm", True, _DIM_TEXT)
+    hint = font_h.render(S["ui"]["menu_confirm_hint"], True, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
 
 

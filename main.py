@@ -19,6 +19,7 @@ from display import (
 )
 from input_handler import init as input_init, get_icon_action, get_choice, wait_for_any_key
 from assets import load_all, play_sfx, play_music
+from strings import get_strings
 
 
 def _load_config() -> dict:
@@ -67,7 +68,8 @@ def boot() -> EvaState:
 
 
 def _run_minigame(state: EvaState, traits: dict, trivia_questions: list[dict], assets) -> None:
-    options = ["Reaction game", "Trivia", "Rock-Paper-Scissors", "Back"]
+    S = get_strings()
+    options = [S["minigames"]["menu_reaction"], S["minigames"]["menu_trivia"], S["minigames"]["menu_rps"], S["actions"]["back"]]
     render_menu(options)
     choice = get_choice(options)
     if choice == 3:
@@ -89,6 +91,7 @@ def main() -> None:
     display_init(config, assets)
     input_init(config, assets)
 
+    S = get_strings()
     state = boot()
     foods            = load_foods()
     gifts            = load_gifts()
@@ -136,32 +139,32 @@ def main() -> None:
         choice = get_choice(actions)
         action = actions[choice]
 
-        if action == "Feed":
-            food_options = [f["name"] for f in foods] + ["Back"]
+        if action == S["actions"]["feed"]:
+            food_options = [f["name"] for f in foods] + [S["actions"]["back"]]
             render_menu(food_options)
             idx = get_choice(food_options)
             if idx < len(foods):
                 feed(state, foods[idx], traits)
                 play_sfx(assets, "feed")
-                render_message(f"Mmmm, {foods[idx]['name']}!")
+                render_message(S["responses"]["feed"].format(name=foods[idx]["name"]))
 
-        elif action == "Play mini-game":
+        elif action == S["actions"]["play"]:
             _run_minigame(state, traits, trivia_questions, assets)
 
-        elif action == "Put to sleep":
-            render_message("Good night... 💤")
+        elif action == S["actions"]["sleep"]:
+            render_message(S["responses"]["sleep"])
             save(state)
 
-        elif action == "Give gift":
-            gift_options = [g["name"] for g in gifts] + ["Back"]
+        elif action == S["actions"]["gift"]:
+            gift_options = [g["name"] for g in gifts] + [S["actions"]["back"]]
             render_menu(gift_options)
             idx = get_choice(gift_options)
             if idx < len(gifts):
                 give_gift(state, gifts[idx], traits)
                 play_sfx(assets, "gift")
-                render_message(f"Oh, {gifts[idx]['name']}! Thank you! 🎁")
+                render_message(S["responses"]["gift"].format(name=gifts[idx]["name"]))
 
-        elif action == "Apologize":
+        elif action == S["actions"]["apologize"]:
             state, result = apologize(state, now)
             if result == "accepted":
                 play_sfx(assets, "apology")

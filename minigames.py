@@ -4,6 +4,7 @@ import random
 import time
 
 from eva import LifeStage
+from strings import get_strings
 
 _REACTION_THRESHOLD = {
     LifeStage.BABY: 3.0,
@@ -18,17 +19,19 @@ _CHOICES = ["rock", "paper", "scissors"]
 def play_reaction_game(life_stage: LifeStage) -> bool:
     from display import render_message
     from input_handler import wait_for_any_key
-
+    
+    S = get_strings()
     threshold = _REACTION_THRESHOLD[life_stage]
     delay = random.uniform(1.0, 3.0)
-    render_message("Get ready...")
+    render_message(S["minigames"]["reaction_get_ready"])
     time.sleep(delay)
-    render_message(">>> PRESS NOW! <<<")
+    render_message(S["minigames"]["reaction_press_now"])
     start = time.time()
     wait_for_any_key()
     elapsed = time.time() - start
     won = elapsed <= threshold
-    result = f"Time: {elapsed:.2f}s  ({'WIN! 🎉' if won else 'TOO SLOW 😔'})"
+    outcome = S["minigames"]["reaction_win_outcome"] if won else S["minigames"]["reaction_lose_outcome"]
+    result = S["minigames"]["reaction_result"].format(elapsed=elapsed, outcome=outcome)
     render_message(result)
     return won
 
@@ -36,28 +39,31 @@ def play_reaction_game(life_stage: LifeStage) -> bool:
 def play_trivia(questions: list[dict]) -> bool:
     from display import render_message, render_menu
     from input_handler import get_choice
-
+    
+    S = get_strings()
     if not questions:
-        render_message("No trivia questions available.")
+        render_message(S["minigames"]["trivia_no_questions"])
         return False
     q = random.choice(questions)
     render_message(q["question"])
-    menu_items = q["options"] + ["Back"]
+    menu_items = q["options"] + [S["actions"]["back"]]
     render_menu(menu_items)
     idx = get_choice(menu_items)
     if idx == len(q["options"]):  # Back
         return False
     chosen = q["options"][idx]
     won = chosen == q["correct"]
-    render_message("Correct! 🎉" if won else f"Wrong. It was: {q['correct']}")
+    msg = S["minigames"]["trivia_correct"] if won else S["minigames"]["trivia_wrong"].format(correct=q["correct"])
+    render_message(msg)
     return won
 
 
 def play_rps(rps_bias: str) -> bool:
     from display import render_message, render_menu
     from input_handler import get_choice
-
-    render_message("Rock, Paper, Scissors — best of 3!")
+    
+    S = get_strings()
+    render_message(S["minigames"]["rps_intro"])
     weights = [1, 1, 1]
     if rps_bias in _CHOICES:
         weights[_CHOICES.index(rps_bias)] = 3
@@ -74,16 +80,16 @@ def play_rps(rps_bias: str) -> bool:
         eva_move = random.choices(_CHOICES, weights=weights)[0]
         
         if player_move == eva_move:
-            result = f"Eva chose: {eva_move}\nTie!"
+            result = S["minigames"]["rps_tie"].format(eva_move=eva_move)
         elif _WINS[player_move] == eva_move:
-            result = f"Eva chose: {eva_move}\nYou win this round!"
+            result = S["minigames"]["rps_player_wins_round"].format(eva_move=eva_move)
             player_wins += 1
         else:
-            result = f"Eva chose: {eva_move}\nEva wins this round!"
+            result = S["minigames"]["rps_eva_wins_round"].format(eva_move=eva_move)
             eva_wins += 1
         render_message(result)
 
     won = player_wins > eva_wins
-    final = "You won! Eva is happy. 🎉" if won else "Eva wins! She's smug. 😏"
+    final = S["minigames"]["rps_player_wins"] if won else S["minigames"]["rps_eva_wins"]
     render_message(final)
     return won
