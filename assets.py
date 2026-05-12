@@ -31,7 +31,11 @@ class Assets:
 
 
 def load_all(config: dict) -> Assets:
-    """Load and cache all textures and sounds. Call once at startup."""
+    """Load and cache all textures and sounds. Call once at startup.
+
+    ``config`` is accepted for API consistency but asset loading is
+    path-based and requires no runtime configuration.
+    """
     assets = Assets()
     _load_textures(assets)
     _load_sounds(assets)
@@ -53,7 +57,10 @@ def play_sfx(assets: Assets, name: str) -> None:
 
 
 def play_music(assets: Assets, name: str) -> None:
-    """Play a music track once. Silent no-op if not loaded."""
+    """Play a music track once using a Sound channel (not pygame.mixer.music).
+    Sufficient for short win jingles; replace with mixer.music if looping is needed.
+    Silent no-op if not loaded.
+    """
     sound = assets.sounds.get(name)
     if sound is not None:
         sound.play()
