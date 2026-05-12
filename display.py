@@ -6,7 +6,7 @@ import time
 import pygame
 
 from assets import Assets, get_frames
-from eva import EvaState, LifeStage
+from eva import EvaState
 
 # ── module-level state ────────────────────────────────────────────────────────
 _W: int = 240
@@ -23,6 +23,9 @@ _anim_elapsed: dict[str, float] = {}    # elapsed since last frame advance per s
 
 _selected_icon: int = 0                 # 0 = Stats, 1 = Menu
 _canvas_snapshot: pygame.Surface | None = None  # saved before an overlay is drawn
+
+_fonts: dict[int, pygame.font.Font] = {}
+_scale: int = 1
 
 # ── palette ───────────────────────────────────────────────────────────────────
 _BG_COLOR     = (15,  15,  35)
@@ -43,7 +46,7 @@ _STAT_COLORS  = {
 
 def init(config: dict, assets: Assets) -> None:
     """Initialise pygame display. Must be called once before any render function."""
-    global _canvas, _screen, _assets, _config, _clock, _W, _H
+    global _canvas, _screen, _assets, _config, _clock, _W, _H, _fonts, _scale
 
     _config = config
     _assets = assets
@@ -63,11 +66,22 @@ def init(config: dict, assets: Assets) -> None:
     except Exception:
         pass
 
+    _fonts = {
+        18: pygame.font.SysFont(None, 18),
+        22: pygame.font.SysFont(None, 22),
+        24: pygame.font.SysFont(None, 24),
+        26: pygame.font.SysFont(None, 26),
+        28: pygame.font.SysFont(None, 28),
+        30: pygame.font.SysFont(None, 30),
+    }
+
     scale   = _get_scale()
     _screen = pygame.display.set_mode((_W * scale, _H * scale))
     pygame.display.set_caption("Evagotchi")
     _canvas = pygame.Surface((_W, _H))
     _clock  = pygame.time.Clock()
+
+    _scale = _get_scale()
 
 
 def render_state(state: EvaState) -> None:
@@ -81,10 +95,11 @@ def render_state(state: EvaState) -> None:
 
 def render_stats_overlay(state: EvaState) -> None:
     """Draw semi-transparent stats overlay; Eva remains faintly visible behind it."""
+    _save_snapshot()
     _draw_overlay_bg()
-    font_t = pygame.font.SysFont(None, 30)
-    font_s = pygame.font.SysFont(None, 22)
-    font_h = pygame.font.SysFont(None, 18)
+    font_t = _fonts[30]
+    font_s = _fonts[22]
+    font_h = _fonts[18]
 
     title = font_t.render("── Stats ──", True, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 20))
@@ -107,7 +122,7 @@ def render_sleeping() -> None:
     """Full sleeping screen."""
     _canvas.fill((5, 5, 20))
     _draw_eva_sprite("sleeping")
-    font = pygame.font.SysFont(None, 24)
+    font = _fonts[24]
     msg = font.render("Eva is sleeping…",   True, (100, 100, 200))
     sub = font.render("Come back at 8 AM.", True, _DIM_TEXT)
     _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
@@ -131,8 +146,8 @@ def render_message(msg: str) -> None:
     _happy_until = time.time() + happy_ms / 1000.0
 
     _draw_overlay_bg()
-    font = pygame.font.SysFont(None, 26)
-    hint = pygame.font.SysFont(None, 18)
+    font = _fonts[26]
+    hint = _fonts[18]
     lines = _wrap_text(msg, font, _W - 40)
     y = _H // 2 - len(lines) * 18
     for line in lines:
@@ -184,9 +199,12 @@ def _get_scale() -> int:
 
 
 def _present() -> None:
-    scale = _get_scale()
-    if scale > 1:
-        scaled = pygame.transform.scale(_canvas, (_W * scale, _H * scale))
+    if _canvas is None or _screen is None or _clock is None:
+        raise RuntimeError(
+            "display.init() must be called before any render function."
+        )
+    if _scale > 1:
+        scaled = pygame.transform.scale(_canvas, (_W * _scale, _H * _scale))
         _screen.blit(scaled, (0, 0))
     else:
         _screen.blit(_canvas, (0, 0))
@@ -219,7 +237,7 @@ def _anim_fps_for(state_name: str) -> float:
 
 
 def _advance_frame(state_name: str) -> int:
-    dt       = 1.0 / max(1, _config.get("screen", {}).get("fps", 15))
+    dt       = _clock.get_time() / 1000.0 if _clock else 1.0 / 15
     fps      = _anim_fps_for(state_name)
     elapsed  = _anim_elapsed.get(state_name, 0.0) + dt
     dur      = 1.0 / fps
@@ -228,8 +246,10 @@ def _advance_frame(state_name: str) -> int:
         elapsed -= dur
         frame   += 1
     _anim_elapsed[state_name] = elapsed
-    _anim_frames[state_name]  = frame
-    return frame % len(get_frames(_assets, state_name))
+    frames = get_frames(_assets, state_name)
+    num_frames = len(frames)
+    _anim_frames[state_name] = frame % num_frames
+    return _anim_frames[state_name]
 
 
 def _draw_eva(state: EvaState) -> None:
@@ -237,8 +257,8 @@ def _draw_eva(state: EvaState) -> None:
 
 
 def _draw_eva_sprite(state_name: str) -> None:
-    idx    = _advance_frame(state_name)
     frames = get_frames(_assets, state_name)
+    idx    = _advance_frame(state_name)
     sprite = frames[idx]
     char_h = _H - 50
     rw, rh = sprite.get_size()
@@ -252,7 +272,7 @@ def _draw_eva_sprite(state_name: str) -> None:
 def _draw_icon_row() -> None:
     iy = _H - 50
     pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, iy, _W, 50))
-    font = pygame.font.SysFont(None, 18)
+    font = _fonts[18]
     icons = [("icon_stats", "Stats", _W // 4), ("icon_menu", "Menu", 3 * _W // 4)]
     for i, (tex, label, cx) in enumerate(icons):
         selected = (i == _selected_icon)
@@ -263,7 +283,7 @@ def _draw_icon_row() -> None:
             icon = pygame.transform.scale(frames[0], (26, 24))
             _canvas.blit(icon, (cx - 13, iy + 7))
         lbl = font.render(label, True, _HIGHLIGHT if selected else _DIM_TEXT)
-        _canvas.blit(lbl, (cx - lbl.get_width() // 2, iy + 34))
+        _canvas.blit(lbl, (cx - lbl.get_width() // 2, iy + 36))
 
 
 def _draw_overlay_bg() -> None:
@@ -281,14 +301,14 @@ def _draw_stat_row(label: str, value: float, y: int, color: tuple, font: pygame.
     if filled > 0:
         pygame.draw.rect(_canvas, color, (bar_x, y + 3, filled, bar_h))
     val = font.render(str(int(value)), True, _TEXT_COLOR)
-    _canvas.blit(val, (_W - 28, y))
+    _canvas.blit(val, (_W - 4 - val.get_width(), y))
 
 
 def _draw_menu_overlay(options: list[str], selected: int) -> None:
     _draw_overlay_bg()
-    font_t = pygame.font.SysFont(None, 26)
-    font_i = pygame.font.SysFont(None, 28)
-    font_h = pygame.font.SysFont(None, 18)
+    font_t = _fonts[26]
+    font_i = _fonts[28]
+    font_h = _fonts[18]
 
     title = font_t.render("── Menu ──", True, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 30))
