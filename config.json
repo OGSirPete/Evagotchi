@@ -1,0 +1,22 @@
+{
+  "hardware": "desktop",
+  "screen": {
+    "width": 240,
+    "height": 320,
+    "fps": 15,
+    "scale": 2
+  },
+  "animations": {
+    "idle_fps": 2,
+    "happy_fps": 8,
+    "grumpy_fps": 4,
+    "sleeping_fps": 1,
+    "happy_duration_ms": 2000
+  },
+  "gpio": {
+    "left": 17,
+    "right": 27,
+    "select": 22
+  },
+  "sdl_fbdev": "/dev/fb1"
+}
