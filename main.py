@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -11,8 +12,19 @@ from actions import (
     feed, give_gift, apply_minigame_result, apologize, get_available_actions,
 )
 from minigames import play_reaction_game, play_trivia, play_rps
-from display import render_state, render_menu, render_message, render_sleeping
-from input_handler import get_choice, wait_for_any_key
+from display import (
+    init as display_init,
+    render_state, render_stats_overlay, render_sleeping,
+    render_menu, render_message, clear_screen,
+)
+from input_handler import init as input_init, get_icon_action, get_choice, wait_for_any_key
+from assets import load_all, play_sfx, play_music
+
+
+def _load_config() -> dict:
+    path = Path(__file__).parent / "config.json"
+    with open(path) as f:
+        return json.load(f)
 
 
 def _split_elapsed(start: datetime, end: datetime) -> tuple[float, float]:
@@ -54,7 +66,7 @@ def boot() -> EvaState:
     return state
 
 
-def _run_minigame(state: EvaState, traits: dict, trivia_questions: list[dict]) -> None:
+def _run_minigame(state: EvaState, traits: dict, trivia_questions: list[dict], assets) -> None:
     options = ["Reaction game", "Trivia", "Rock-Paper-Scissors", "Back"]
     render_menu(options)
     choice = get_choice(options)
@@ -67,18 +79,25 @@ def _run_minigame(state: EvaState, traits: dict, trivia_questions: list[dict]) -
     else:
         won = play_rps(traits.get("rps_bias", "rock"))
     apply_minigame_result(state, won)
+    if won:
+        play_music(assets, "win_jingle")
 
 
 def main() -> None:
+    config = _load_config()
+    assets = load_all(config)
+    display_init(config, assets)
+    input_init(config, assets)
+
     state = boot()
-    foods = load_foods()
-    gifts = load_gifts()
-    traits = load_traits()
+    foods            = load_foods()
+    gifts            = load_gifts()
+    traits           = load_traits()
     trivia_questions = load_trivia()
-    last_tick = datetime.now()
+    last_tick        = datetime.now()
 
     while True:
-        now = datetime.now()
+        now     = datetime.now()
         elapsed = (now - last_tick).total_seconds()
         last_tick = now
 
@@ -91,12 +110,24 @@ def main() -> None:
             wait_for_any_key()
             continue
 
+        was_locked = state.is_locked_out
         apply_decay(state, elapsed, sleeping=False)
+        if not was_locked and state.is_locked_out:
+            play_sfx(assets, "grumpy")
         save(state)
 
         render_state(state)
-        actions = get_available_actions(state, now)
 
+        # ── icon navigation ───────────────────────────────────────────────────
+        icon = get_icon_action()
+        if icon == "stats":
+            render_stats_overlay(state)
+            wait_for_any_key()
+            continue
+        # icon == "menu" — fall through to action flow
+        # ─────────────────────────────────────────────────────────────────────
+
+        actions = get_available_actions(state, now)
         if not actions:
             wait_for_any_key()
             continue
@@ -111,10 +142,11 @@ def main() -> None:
             idx = get_choice(food_options)
             if idx < len(foods):
                 feed(state, foods[idx], traits)
+                play_sfx(assets, "feed")
                 render_message(f"Mmmm, {foods[idx]['name']}!")
 
         elif action == "Play mini-game":
-            _run_minigame(state, traits, trivia_questions)
+            _run_minigame(state, traits, trivia_questions, assets)
 
         elif action == "Put to sleep":
             render_message("Good night... 💤")
@@ -126,11 +158,13 @@ def main() -> None:
             idx = get_choice(gift_options)
             if idx < len(gifts):
                 give_gift(state, gifts[idx], traits)
+                play_sfx(assets, "gift")
                 render_message(f"Oh, {gifts[idx]['name']}! Thank you! 🎁")
 
         elif action == "Apologize":
             state, result = apologize(state, now)
             if result == "accepted":
+                play_sfx(assets, "apology")
                 render_message(traits.get("apology_response", "Fine..."))
             else:
                 render_message(result)
