@@ -8,28 +8,28 @@ from minigames import play_reaction_game, play_trivia, play_rps
 
 def test_trivia_correct_answer_wins():
     questions = [{"question": "Q?", "options": ["A", "B", "C"], "correct": "B"}]
-    # Menu items: ["Q?", "A", "B", "C", "Back"] -> idx 2 = "B"
+    # Menu items: ["A", "B", "C", "Back"] -> idx 1 = "B"
     with patch("display.render_message"):
         with patch("display.render_menu"):
-            with patch("input_handler.get_choice", return_value=2):
+            with patch("input_handler.get_choice", return_value=1):
                 assert play_trivia(questions) is True
 
 
 def test_trivia_wrong_answer_loses():
     questions = [{"question": "Q?", "options": ["A", "B", "C"], "correct": "B"}]
-    # Menu items: ["Q?", "A", "B", "C", "Back"] -> idx 1 = "A"
+    # Menu items: ["A", "B", "C", "Back"] -> idx 0 = "A"
     with patch("display.render_message"):
         with patch("display.render_menu"):
-            with patch("input_handler.get_choice", return_value=1):
+            with patch("input_handler.get_choice", return_value=0):
                 assert play_trivia(questions) is False
 
 
 def test_trivia_back_selected_returns_false():
     questions = [{"question": "Q?", "options": ["A", "B", "C"], "correct": "B"}]
-    # Menu items: ["Q?", "A", "B", "C", "Back"] -> idx 4 = "Back"
+    # Menu items: ["A", "B", "C", "Back"] -> idx 3 = "Back"
     with patch("display.render_message"):
         with patch("display.render_menu"):
-            with patch("input_handler.get_choice", return_value=4):
+            with patch("input_handler.get_choice", return_value=3):
                 assert play_trivia(questions) is False
 
 
@@ -97,12 +97,12 @@ def test_reaction_game_baby_has_looser_threshold():
                         assert play_reaction_game(LifeStage.BABY) is True
 
 
-def test_trivia_question_selected_returns_false():
-    # Selecting the question itself (idx 0) should return False
+def test_trivia_last_option_wrong_returns_false():
+    # Selecting the last option "C" when correct is "B" should return False
     questions = [{"question": "Q?", "options": ["A", "B", "C"], "correct": "B"}]
     with patch("display.render_message"):
         with patch("display.render_menu"):
-            with patch("input_handler.get_choice", return_value=0):
+            with patch("input_handler.get_choice", return_value=2):
                 assert play_trivia(questions) is False
 
 

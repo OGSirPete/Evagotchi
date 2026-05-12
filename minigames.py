@@ -41,16 +41,13 @@ def play_trivia(questions: list[dict]) -> bool:
         render_message("No trivia questions available.")
         return False
     q = random.choice(questions)
-    # Build menu with question as first item, options following, and Back as last
-    menu_items = [q["question"]] + q["options"] + ["Back"]
+    render_message(q["question"])
+    menu_items = q["options"] + ["Back"]
     render_menu(menu_items)
     idx = get_choice(menu_items)
-    # First item is the question (not selectable, but idx 0 if selected)
-    # Options are indices 1..len(options)
-    # Back is at len(options)+1
-    if idx == 0 or idx == len(q["options"]) + 1:  # Question or Back selected
+    if idx == len(q["options"]):  # Back
         return False
-    chosen = q["options"][idx - 1]  # Adjust index for options list
+    chosen = q["options"][idx]
     won = chosen == q["correct"]
     render_message("Correct! 🎉" if won else f"Wrong. It was: {q['correct']}")
     return won
