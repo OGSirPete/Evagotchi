@@ -1,12 +1,12 @@
 [
   {
-    "name": "Plushie",
+    "name": "Peluche de Hello Kitty",
     "happiness_boost": 25,
-    "description": "A soft toy. She loves it."
+    "description": "Un peluche de Hello Kitty. A Eva le encanta."
   },
   {
-    "name": "Flowers",
+    "name": "Flores",
     "happiness_boost": 20,
-    "description": "A little bouquet."
+    "description": "Un ramo de flores, sus favoritas."
   }
 ]

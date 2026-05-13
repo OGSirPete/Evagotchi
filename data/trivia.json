@@ -1,12 +1,12 @@
 [
   {
-    "question": "What is Eva's favourite colour?",
-    "options": ["Red", "Blue", "Green", "Purple"],
-    "correct": "Purple"
+    "question": "¿Cuál es el color favorito de Eva?",
+    "options": ["Rojo", "Azul", "Verde", "Morado"],
+    "correct": "Rojo"
   },
   {
-    "question": "What is Eva's favourite food?",
-    "options": ["Pizza", "Sushi", "Strawberry", "Pasta"],
-    "correct": "Strawberry"
+    "question": "¿Cuál es el alimento favorito de Eva?",
+    "options": ["Pizza", "Sushi", "Fresa", "Pasta"],
+    "correct": "Sushi"
   }
 ]
