@@ -47,6 +47,8 @@ def apply_decay(state: EvaState, elapsed_seconds: float, sleeping: bool) -> None
     state.energy    = max(0.0, state.energy    - _ENERGY_DECAY_PS   * mult * elapsed_seconds)
     state.hygiene   = max(0.0, state.hygiene   - _HYGIENE_DECAY_PS  * mult * elapsed_seconds)
 
+    # hygiene is intentionally excluded — it damages health indirectly via the
+    # happiness multiplier path (hygiene→0 → happiness decays 1.5× faster → health decays)
     zero_count = (
         (1 if state.hunger    == 0.0 else 0)
         + (1 if state.happiness == 0.0 else 0)

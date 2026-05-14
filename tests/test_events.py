@@ -86,11 +86,12 @@ def test_full_10_hours_zeroes_energy():
 
 
 def test_stats_never_go_below_zero():
-    state = EvaState(hunger=0.0, happiness=0.0, energy=0.0)
+    state = EvaState(hunger=0.0, happiness=0.0, energy=0.0, hygiene=0.0)
     apply_decay(state, 99999, sleeping=False)
     assert state.hunger == 0.0
     assert state.happiness == 0.0
     assert state.energy == 0.0
+    assert state.hygiene == 0.0
 
 
 def test_no_hunger_decay_during_sleep():
@@ -165,11 +166,12 @@ def test_is_sleeping_at_10pm():
 
 
 def test_zero_elapsed_is_noop():
-    state = EvaState(hunger=75.0, happiness=80.0, energy=90.0)
+    state = EvaState(hunger=75.0, happiness=80.0, energy=90.0, hygiene=85.0)
     apply_decay(state, 0, sleeping=False)
     assert state.hunger == 75.0
     assert state.happiness == 80.0
     assert state.energy == 90.0
+    assert state.hygiene == pytest.approx(85.0)
 
 
 def test_adult_decays_at_full_rate():
@@ -181,11 +183,12 @@ def test_adult_decays_at_full_rate():
 
 
 def test_negative_elapsed_is_noop():
-    state = EvaState(hunger=50.0, happiness=50.0, energy=50.0)
+    state = EvaState(hunger=50.0, happiness=50.0, energy=50.0, hygiene=60.0)
     apply_decay(state, -100, sleeping=False)
     assert state.hunger == 50.0
     assert state.happiness == 50.0
     assert state.energy == 50.0
+    assert state.hygiene == pytest.approx(60.0)
 
 
 def test_full_8_hours_zeroes_hygiene():
@@ -228,3 +231,22 @@ def test_baby_hygiene_decays_slower():
     apply_decay(state_baby, 3600, sleeping=False)
     apply_decay(state_teen, 3600, sleeping=False)
     assert state_baby.hygiene > state_teen.hygiene
+
+
+def test_zero_hygiene_does_not_directly_decay_health():
+    """Hygiene=0 alone must not trigger health decay; only the indirect path via happiness."""
+    state = EvaState(hygiene=0.0, hunger=100.0, happiness=100.0, energy=100.0,
+                     health=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state, 60, sleeping=False)
+    assert state.health == 100.0
+
+
+def test_low_hygiene_happiness_penalty_is_1_5x():
+    """The dirty-hygiene happiness decay must be exactly 1.5x the clean rate."""
+    state_clean = EvaState(happiness=100.0, hygiene=100.0, life_stage=LifeStage.TEEN)
+    state_dirty = EvaState(happiness=100.0, hygiene=10.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_clean, 3600, sleeping=False)
+    apply_decay(state_dirty, 3600, sleeping=False)
+    clean_loss = 100.0 - state_clean.happiness
+    dirty_loss = 100.0 - state_dirty.happiness
+    assert dirty_loss == pytest.approx(clean_loss * 1.5, rel=0.001)
