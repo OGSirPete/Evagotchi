@@ -1,3 +1,4 @@
+import json
 import pytest
 from datetime import datetime
 from pathlib import Path
@@ -126,8 +127,8 @@ def test_save_and_load_weather(tmp_save):
 
 
 def test_save_and_load_active_task(tmp_save):
-    state = EvaState(active_task="Sport", active_task_end="2026-05-14T18:00:00")
-    state.active_task_rewards = {"health": 15, "hygiene": -10}
+    state = EvaState(active_task="Sport", active_task_end="2026-05-14T18:00:00",
+                     active_task_rewards={"health": 15, "hygiene": -10})
     save(state, tmp_save)
     loaded, _ = load(tmp_save)
     assert loaded.active_task == "Sport"
@@ -136,16 +137,14 @@ def test_save_and_load_active_task(tmp_save):
 
 
 def test_save_and_load_player_inventory(tmp_save):
-    state = EvaState()
-    state.player_inventory = ["Perfume", "Bebida energética"]
+    state = EvaState(player_inventory=["Perfume", "Bebida energética"])
     save(state, tmp_save)
     loaded, _ = load(tmp_save)
     assert loaded.player_inventory == ["Perfume", "Bebida energética"]
 
 
 def test_save_and_load_player_collectables(tmp_save):
-    state = EvaState()
-    state.player_collectables = ["💌 Handwritten Note"]
+    state = EvaState(player_collectables=["💌 Handwritten Note"])
     save(state, tmp_save)
     loaded, _ = load(tmp_save)
     assert loaded.player_collectables == ["💌 Handwritten Note"]
@@ -160,15 +159,13 @@ def test_save_and_load_care_streak(tmp_save):
 
 
 def test_save_and_load_gifts_given_names(tmp_save):
-    state = EvaState()
-    state.gifts_given_names = ["Flores", "Perfume"]
+    state = EvaState(gifts_given_names=["Flores", "Perfume"])
     save(state, tmp_save)
     loaded, _ = load(tmp_save)
     assert loaded.gifts_given_names == ["Flores", "Perfume"]
 
 
 def test_old_save_loads_with_defaults(tmp_save):
-    import json
     old_data = {
         "hunger": 80.0, "happiness": 80.0, "energy": 80.0, "health": 80.0,
         "life_stage": "baby", "is_locked_out": False,
@@ -184,3 +181,8 @@ def test_old_save_loads_with_defaults(tmp_save):
     assert loaded.care_streak == 0
     assert loaded.active_task == ""
     assert loaded.gifts_given_names == []
+    assert loaded.weather == ""
+    assert loaded.weather_date == ""
+    assert loaded.active_task_end == ""
+    assert loaded.active_task_rewards == {}
+    assert loaded.last_streak_date == ""
