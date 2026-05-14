@@ -186,3 +186,45 @@ def test_negative_elapsed_is_noop():
     assert state.hunger == 50.0
     assert state.happiness == 50.0
     assert state.energy == 50.0
+
+
+def test_full_8_hours_zeroes_hygiene():
+    state = EvaState(hygiene=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state, 8 * 3600, sleeping=False)
+    assert state.hygiene == pytest.approx(0.0, abs=0.1)
+
+
+def test_hygiene_does_not_decay_during_sleep():
+    state = EvaState(hygiene=80.0)
+    apply_decay(state, 3600, sleeping=True)
+    assert state.hygiene == 80.0
+
+
+def test_hygiene_never_goes_below_zero():
+    state = EvaState(hygiene=0.0, life_stage=LifeStage.TEEN)
+    apply_decay(state, 99999, sleeping=False)
+    assert state.hygiene == 0.0
+
+
+def test_low_hygiene_accelerates_happiness_decay():
+    state_clean = EvaState(happiness=100.0, hygiene=100.0, life_stage=LifeStage.TEEN)
+    state_dirty = EvaState(happiness=100.0, hygiene=10.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_clean, 3600, sleeping=False)
+    apply_decay(state_dirty, 3600, sleeping=False)
+    assert state_dirty.happiness < state_clean.happiness
+
+
+def test_hygiene_above_threshold_does_not_affect_happiness():
+    state_normal = EvaState(happiness=100.0, hygiene=20.0, life_stage=LifeStage.TEEN)
+    state_clean  = EvaState(happiness=100.0, hygiene=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_normal, 3600, sleeping=False)
+    apply_decay(state_clean,  3600, sleeping=False)
+    assert state_normal.happiness == pytest.approx(state_clean.happiness, abs=0.1)
+
+
+def test_baby_hygiene_decays_slower():
+    state_baby = EvaState(hygiene=100.0, life_stage=LifeStage.BABY)
+    state_teen = EvaState(hygiene=100.0, life_stage=LifeStage.TEEN)
+    apply_decay(state_baby, 3600, sleeping=False)
+    apply_decay(state_teen, 3600, sleeping=False)
+    assert state_baby.hygiene > state_teen.hygiene
