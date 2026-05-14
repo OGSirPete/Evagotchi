@@ -25,7 +25,7 @@ def test_does_not_reroll_same_day():
 
 def test_rerolls_on_new_day():
     # Run 100 times resetting the date to yesterday each time.
-    # At least one result must differ from "sunny" (probability ~(4/5)^100 ≈ 0 of all being sunny).
+    # At least one result must differ from "sunny" (probability of all 100 rolls being "sunny" = (1/5)^100 ≈ 0).
     state = EvaState(weather="sunny")
     now = datetime(2026, 5, 14, 8, 0)
     results = set()
@@ -34,6 +34,8 @@ def test_rerolls_on_new_day():
         get_or_refresh_weather(state, now)
         results.add(state.weather)
     assert len(results) > 1
+    assert all(w in WEATHER_TYPES for w in results)
+
 
 
 def test_weather_label_contains_emoji():

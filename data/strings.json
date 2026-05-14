@@ -48,5 +48,12 @@
     "rps_eva_wins_round": "Eva eligio: {eva_move}\nEva gana esta ronda!",
     "rps_player_wins": "Ganaste! Eva esta feliz. 🎉",
     "rps_eva_wins": "Eva gana! Y te lo restriega 😏"
+  },
+  "weather": {
+    "sunny":  "☀ Soleado",
+    "rainy":  "🌧 Lluvioso",
+    "cloudy": "☁ Nublado",
+    "stormy": "⛈ Tormentoso",
+    "snowy":  "🌨 Nevado"
   }
 }
