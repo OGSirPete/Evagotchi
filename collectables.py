@@ -16,7 +16,7 @@ ALL_COLLECTABLES = [
     "💎 Crystal",
 ]
 
-_CARE_STATS = ("hunger", "happiness", "energy", "health", "hygiene")
+_CARE_STATS: tuple[str, ...] = ("hunger", "happiness", "energy", "health", "hygiene")
 
 
 def apply_inventory(state: EvaState) -> list[str]:
@@ -24,6 +24,7 @@ def apply_inventory(state: EvaState) -> list[str]:
 
     Returns list of item names that were consumed.
     """
+    # Local import: avoids circular dependency if actions ever imports collectables at module level
     from actions import load_gifts
     gifts_by_name = {g["name"]: g for g in load_gifts() if "effect" in g}
     used: list[str] = []
@@ -80,7 +81,7 @@ def award_activity_badge(state: EvaState) -> str | None:
     return None
 
 
-def check_milestones(state: EvaState, now: datetime) -> list[str]:
+def check_milestones(state: EvaState) -> list[str]:
     """Check all milestone conditions. Award and return any newly earned collectables."""
     earned: list[str] = []
 
@@ -99,7 +100,7 @@ def check_milestones(state: EvaState, now: datetime) -> list[str]:
         award("🪞 Little Mirror")
     if state.life_stage == LifeStage.ADULT:
         award("🎂 Birthday Cake Drawing")
-    if all(getattr(state, s) == 100.0 for s in _CARE_STATS):
+    if all(getattr(state, s) >= 100.0 for s in _CARE_STATS):
         award("💎 Crystal")
 
     return earned
