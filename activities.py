@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+"""Activity catalogue loading, lifecycle management, and reward application."""
+
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -9,11 +11,11 @@ from eva import EvaState
 DATA_DIR = Path(__file__).parent / "data"
 
 
-def load_activities() -> list[dict]:
+def load_activities() -> list[dict[str, object]]:
     return json.loads((DATA_DIR / "activities.json").read_text(encoding="utf-8"))
 
 
-def get_available_activities(state: EvaState, now: datetime) -> list[dict]:
+def get_available_activities(state: EvaState, now: datetime) -> list[dict[str, object]]:
     """Always-available activities plus today's weather-exclusive activity."""
     all_activities = load_activities()
     result = [a for a in all_activities if a.get("always", False)]
@@ -26,7 +28,7 @@ def get_available_activities(state: EvaState, now: datetime) -> list[dict]:
     return result
 
 
-def start_activity(state: EvaState, activity: dict, now: datetime) -> None:
+def start_activity(state: EvaState, activity: dict[str, object], now: datetime) -> None:
     """Begin a timed activity. Sets active_task, active_task_end, active_task_rewards."""
     duration = timedelta(minutes=activity["duration_minutes"])
     state.active_task = activity["name"]
@@ -63,7 +65,7 @@ def get_task_remaining_seconds(state: EvaState, now: datetime) -> float:
     return max(0.0, (end_time - now).total_seconds())
 
 
-def _apply_rewards(state: EvaState, rewards: dict) -> None:
+def _apply_rewards(state: EvaState, rewards: dict[str, int]) -> None:
     for stat, amount in rewards.items():
         current = getattr(state, stat, None)
         if current is not None:

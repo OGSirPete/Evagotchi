@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from datetime import datetime, timedelta
 from eva import EvaState
@@ -8,8 +10,6 @@ from activities import (
 
 _SPORT = {"name": "Sport", "key": "sport", "duration_minutes": 60,
           "always": True, "rewards": {"health": 15, "hygiene": -10}}
-_PARK  = {"name": "Go to the park", "key": "park", "duration_minutes": 45,
-          "always": False, "weather": "sunny", "rewards": {"happiness": 20, "health": 10}}
 _NOW   = datetime(2026, 5, 14, 12, 0)
 
 
