@@ -24,7 +24,7 @@ from display import (
     render_menu, render_message, render_activity_busy,
     render_collectables_gallery, clear_screen,
 )
-from input_handler import init as input_init, get_icon_action, get_choice, wait_for_any_key
+from input_handler import init as input_init, get_icon_action, get_choice, wait_for_any_key, poll_button
 from assets import load_all, play_sfx, play_music
 from strings import get_strings
 
@@ -168,8 +168,34 @@ def main() -> None:
 
         # ── render ────────────────────────────────────────────────────────────
         if state.active_task:
-            remaining = get_task_remaining_seconds(state, now)
-            render_activity_busy(state, now, remaining)
+            # Inner loop: re-renders every second so the clock ticks live.
+            # Exits when the activity deadline is reached OR the user presses a button.
+            user_interrupted = False
+            while True:
+                now = datetime.now()
+                if state.active_task_end and now >= datetime.fromisoformat(state.active_task_end):
+                    break  # activity done — let outer loop apply rewards via check_activity_complete
+                remaining = get_task_remaining_seconds(state, now)
+                render_activity_busy(state, now, remaining)
+                if poll_button(1000) is not None:
+                    user_interrupted = True
+                    break
+
+            if not user_interrupted:
+                continue  # activity finished — restart outer loop to handle rewards + messages
+
+            # Button pressed: skip icon nav and go straight to action menu so user can cancel
+            actions = get_available_actions(state, now)
+            render_menu(actions)
+            choice = get_choice(actions)
+            action = actions[choice]
+            if action == S["actions"]["cancel_activity"]:
+                cancel_activity(state)
+                render_message(S["responses"]["activity_cancel"])
+            wait_for_any_key()
+            save(state)
+            continue
+
         else:
             render_state(state, now)
 

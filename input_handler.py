@@ -75,6 +75,13 @@ def wait_for_any_key() -> None:
     _wait_for_button()
 
 
+def poll_button(timeout_ms: int = 1000) -> str | None:
+    """Return the first button pressed within *timeout_ms* milliseconds, or None on timeout."""
+    if _config.get("hardware") == "pi":
+        return _poll_gpio(timeout_ms)
+    return _poll_keyboard(timeout_ms)
+
+
 # ── internal ──────────────────────────────────────────────────────────────────
 
 def _wait_for_button() -> str:
@@ -112,3 +119,38 @@ def _wait_gpio() -> str:
             while _gpio_select.is_pressed: pygame.time.wait(10)
             return "select"
         pygame.time.wait(16)
+
+
+def _poll_keyboard(timeout_ms: int) -> str | None:
+    deadline = pygame.time.get_ticks() + timeout_ms
+    while pygame.time.get_ticks() < deadline:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                raise SystemExit
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT:                    return "left"
+                if event.key == pygame.K_RIGHT:                   return "right"
+                if event.key in (pygame.K_RETURN, pygame.K_SPACE): return "select"
+        pygame.time.wait(16)
+    return None
+
+
+def _poll_gpio(timeout_ms: int) -> str | None:
+    deadline = pygame.time.get_ticks() + timeout_ms
+    while pygame.time.get_ticks() < deadline:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                raise SystemExit
+        if _gpio_left   and _gpio_left.is_pressed:
+            while _gpio_left.is_pressed:   pygame.time.wait(10)
+            return "left"
+        if _gpio_right  and _gpio_right.is_pressed:
+            while _gpio_right.is_pressed:  pygame.time.wait(10)
+            return "right"
+        if _gpio_select and _gpio_select.is_pressed:
+            while _gpio_select.is_pressed: pygame.time.wait(10)
+            return "select"
+        pygame.time.wait(16)
+    return None
