@@ -6,14 +6,20 @@
     "stat_happiness": "Felicidad",
     "stat_energy": "Energía",
     "stat_health": "Salud",
+    "stat_hygiene": "Higiene",
     "stats_close_hint": "[Select] para cerrar",
     "menu_header": "── Menu ──",
     "menu_confirm_hint": "[Select] para confirmar",
     "message_continue_hint": "[Select] para continuar",
-    "icon_stats": "Estadísticas",
+    "icon_stats": "Stats",
     "icon_menu": "Menu",
+    "icon_collection": "Colección",
     "sleeping_message": "Eva esta durmiendo…",
-    "sleeping_hint": "Vuelve a las 8 AM."
+    "sleeping_hint": "Vuelve a las 8 AM.",
+    "gallery_header": "── Colección ──",
+    "gallery_empty": "Aún sin coleccionables.",
+    "activity_busy_title": "Eva está ocupada…",
+    "activity_cancel_hint": "[Menu] para cancelar"
   },
   "actions": {
     "feed": "Dar de comer",
@@ -22,15 +28,21 @@
     "gift": "Dar regalo",
     "apologize": "Pedir perdón",
     "activities": "Actividades",
-    "cancel_activity": "Cancelar actividad",
+    "cancel_activity": "Cancelar tarea",
     "back": "Volver"
   },
   "responses": {
     "feed": "Mmmm, {name}!",
     "gift": "Oh, {name}! Gracias! 🎁",
+    "gift_consumable": "{name} guardado! Eva lo usará cuando lo necesite. 💝",
+    "inventory_used": "Eva usó su {name}! ✨",
     "sleep": "Buenas noches... 💤",
     "apology_not_upset": "Eva no está enfadada ahora.",
-    "apology_cooldown": "Eva necesita {remaining}s antes de estar lista para escuchar tus disculpas."
+    "apology_cooldown": "Eva necesita {remaining}s antes de estar lista para escuchar tus disculpas.",
+    "activity_start": "{name} empezado! Vuelve en {minutes} min.",
+    "activity_complete": "{name} completado! 🎉",
+    "activity_cancel": "Actividad cancelada.",
+    "collectable_earned": "Eva te regaló: {name}! 🎁"
   },
   "minigames": {
     "menu_reaction": "Juego de reflejos",
