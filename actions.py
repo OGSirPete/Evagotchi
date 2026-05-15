@@ -38,7 +38,16 @@ def feed(state: EvaState, food: dict, traits: dict) -> None:
 
 def give_gift(state: EvaState, gift: dict, traits: dict) -> None:
     bonus = traits.get("gift_preferences", {}).get(gift["name"], 0)
-    state.happiness = max(0.0, min(100.0, state.happiness + gift["happiness_boost"] + bonus))
+    happiness_boost = gift.get("happiness_boost", 0) + bonus
+    if happiness_boost:
+        state.happiness = max(0.0, min(100.0, state.happiness + happiness_boost))
+    health_boost = gift.get("health_boost", 0)
+    if health_boost:
+        state.health = max(0.0, min(100.0, state.health + health_boost))
+    if "effect" in gift:
+        state.player_inventory.append(gift["name"])
+    if gift["name"] not in state.gifts_given_names:
+        state.gifts_given_names.append(gift["name"])
 
 
 def apply_minigame_result(state: EvaState, won: bool) -> None:
@@ -72,4 +81,12 @@ def get_available_actions(state: EvaState, now: datetime) -> list[str]:
         return []
     if state.is_locked_out:
         return [S["actions"]["apologize"]]
-    return [S["actions"]["feed"], S["actions"]["play"], S["actions"]["sleep"], S["actions"]["gift"]]
+    if state.active_task:
+        return [S["actions"]["cancel_activity"]]
+    return [
+        S["actions"]["feed"],
+        S["actions"]["play"],
+        S["actions"]["sleep"],
+        S["actions"]["gift"],
+        S["actions"]["activities"],
+    ]

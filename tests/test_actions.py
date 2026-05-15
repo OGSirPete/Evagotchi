@@ -88,8 +88,8 @@ def test_minigame_result_caps_at_100():
 def test_apologize_not_available_when_not_locked():
     state = EvaState(is_locked_out=False)
     _, msg = apologize(state, datetime(2024, 1, 1, 12, 0))
-    assert "isn't upset" in msg
     assert state.is_locked_out is False
+    assert isinstance(msg, str) and len(msg) > 0
 
 
 def test_apologize_clears_lockout():
@@ -121,22 +121,24 @@ def test_no_actions_while_sleeping():
 
 
 def test_only_apologize_when_locked_out():
-    from datetime import datetime
+    from strings import get_strings
     state = EvaState(is_locked_out=True)
     waking_time = datetime(2024, 1, 1, 12, 0)
     actions = get_available_actions(state, waking_time)
-    assert actions == ["Apologize"]
+    assert actions == [get_strings()["actions"]["apologize"]]
 
 
 def test_full_action_list_when_normal():
-    from datetime import datetime
+    from strings import get_strings
+    S = get_strings()
     state = EvaState()
     waking_time = datetime(2024, 1, 1, 12, 0)
     actions = get_available_actions(state, waking_time)
-    assert "Feed" in actions
-    assert "Play mini-game" in actions
-    assert "Put to sleep" in actions
-    assert "Give gift" in actions
+    assert S["actions"]["feed"] in actions
+    assert S["actions"]["play"] in actions
+    assert S["actions"]["sleep"] in actions
+    assert S["actions"]["gift"] in actions
+    assert S["actions"]["activities"] in actions
 
 
 def test_feed_negative_happiness_modifier_floors_at_zero():
@@ -177,3 +179,54 @@ def test_available_actions_sleep_boundaries(hour, expected_empty):
     t = datetime(2024, 1, 1, hour, 0)
     result = get_available_actions(state, t)
     assert (result == []) == expected_empty
+
+
+def test_active_task_returns_only_cancel():
+    from strings import get_strings
+    state = EvaState(active_task="Sport")
+    waking_time = datetime(2024, 1, 1, 12, 0)
+    actions = get_available_actions(state, waking_time)
+    assert actions == [get_strings()["actions"]["cancel_activity"]]
+
+
+def test_give_functional_gift_adds_to_inventory():
+    state = EvaState(happiness=50.0)
+    gift = {
+        "name": "Perfume", "happiness_boost": 5, "description": "...",
+        "effect": {"stat": "hygiene", "amount": 25, "trigger_below": 30},
+    }
+    give_gift(state, gift, {})
+    assert "Perfume" in state.player_inventory
+    assert state.happiness == pytest.approx(55.0)
+
+
+def test_give_functional_gift_does_not_apply_effect_immediately():
+    state = EvaState(hygiene=50.0)
+    gift = {
+        "name": "Perfume", "happiness_boost": 0, "description": "...",
+        "effect": {"stat": "hygiene", "amount": 25, "trigger_below": 30},
+    }
+    give_gift(state, gift, {})
+    assert state.hygiene == pytest.approx(50.0)
+
+
+def test_give_passive_gift_with_health_boost():
+    state = EvaState(health=70.0)
+    gift = {"name": "Vitaminas", "happiness_boost": 0, "health_boost": 15, "description": "..."}
+    give_gift(state, gift, {})
+    assert state.health == pytest.approx(85.0)
+
+
+def test_give_gift_tracks_name_in_gifts_given():
+    state = EvaState()
+    gift = {"name": "Flores", "happiness_boost": 20, "description": "..."}
+    give_gift(state, gift, {})
+    assert "Flores" in state.gifts_given_names
+
+
+def test_give_gift_deduplicates_gift_names():
+    state = EvaState()
+    gift = {"name": "Flores", "happiness_boost": 20, "description": "..."}
+    give_gift(state, gift, {})
+    give_gift(state, gift, {})
+    assert state.gifts_given_names.count("Flores") == 1

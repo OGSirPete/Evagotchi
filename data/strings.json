@@ -21,6 +21,8 @@
     "sleep": "Poner a dormir",
     "gift": "Dar regalo",
     "apologize": "Pedir perdón",
+    "activities": "Actividades",
+    "cancel_activity": "Cancelar actividad",
     "back": "Volver"
   },
   "responses": {
