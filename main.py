@@ -12,10 +12,17 @@ from actions import (
     feed, give_gift, apply_minigame_result, apologize, get_available_actions,
 )
 from minigames import play_reaction_game, play_trivia, play_rps
+from weather import get_or_refresh_weather
+from activities import (
+    get_available_activities, start_activity,
+    check_activity_complete, cancel_activity, get_task_remaining_seconds,
+)
+from collectables import apply_inventory, update_care_streak, award_activity_badge, check_milestones
 from display import (
     init as display_init,
     render_state, render_stats_overlay, render_sleeping,
-    render_menu, render_message, clear_screen,
+    render_menu, render_message, render_activity_busy,
+    render_collectables_gallery, clear_screen,
 )
 from input_handler import init as input_init, get_icon_action, get_choice, wait_for_any_key
 from assets import load_all, play_sfx, play_music
@@ -105,7 +112,9 @@ def main() -> None:
         last_tick = now
 
         state.life_stage = get_life_stage(state.first_boot_date, now)
+        get_or_refresh_weather(state, now)
 
+        # ── sleeping ──────────────────────────────────────────────────────────
         if is_sleeping(now):
             apply_decay(state, elapsed, sleeping=True)
             save(state)
@@ -113,13 +122,56 @@ def main() -> None:
             wait_for_any_key()
             continue
 
+        # ── waking decay ──────────────────────────────────────────────────────
         was_locked = state.is_locked_out
         apply_decay(state, elapsed, sleeping=False)
         if not was_locked and state.is_locked_out:
             play_sfx(assets, "grumpy")
+
+        # ── inventory auto-use ────────────────────────────────────────────────
+        used_items = apply_inventory(state)
         save(state)
 
-        render_state(state)
+        # ── activity completion check ─────────────────────────────────────────
+        if state.active_task:
+            task_name = state.active_task
+            completed = check_activity_complete(state, now)
+            if completed:
+                badge = award_activity_badge(state)
+                new_collectables = check_milestones(state)
+                if badge and badge not in new_collectables:
+                    new_collectables = [badge] + new_collectables
+                save(state)
+                play_music(assets, "win_jingle")
+                render_message(S["responses"]["activity_complete"].format(name=task_name))
+                wait_for_any_key()
+                for c in new_collectables:
+                    render_message(S["responses"]["collectable_earned"].format(name=c))
+                    wait_for_any_key()
+                continue
+
+        # ── care streak + milestone check (only when not on task) ─────────────
+        if not state.active_task:
+            update_care_streak(state, now)
+            new_collectables = check_milestones(state)
+            for c in new_collectables:
+                save(state)
+                render_message(S["responses"]["collectable_earned"].format(name=c))
+                wait_for_any_key()
+
+        # ── show any inventory-use messages ──────────────────────────────────
+        for item_name in used_items:
+            render_message(S["responses"]["inventory_used"].format(name=item_name))
+            wait_for_any_key()
+
+        save(state)
+
+        # ── render ────────────────────────────────────────────────────────────
+        if state.active_task:
+            remaining = get_task_remaining_seconds(state, now)
+            render_activity_busy(state, now, remaining)
+        else:
+            render_state(state, now)
 
         # ── icon navigation ───────────────────────────────────────────────────
         icon = get_icon_action()
@@ -127,9 +179,13 @@ def main() -> None:
             render_stats_overlay(state)
             wait_for_any_key()
             continue
+        if icon == "gallery":
+            render_collectables_gallery(state.player_collectables)
+            wait_for_any_key()
+            continue
         # icon == "menu" — fall through to action flow
-        # ─────────────────────────────────────────────────────────────────────
 
+        # ── action menu ───────────────────────────────────────────────────────
         actions = get_available_actions(state, now)
         if not actions:
             wait_for_any_key()
@@ -162,7 +218,26 @@ def main() -> None:
             if idx < len(gifts):
                 give_gift(state, gifts[idx], traits)
                 play_sfx(assets, "gift")
-                render_message(S["responses"]["gift"].format(name=gifts[idx]["name"]))
+                if "effect" in gifts[idx]:
+                    render_message(S["responses"]["gift_consumable"].format(name=gifts[idx]["name"]))
+                else:
+                    render_message(S["responses"]["gift"].format(name=gifts[idx]["name"]))
+
+        elif action == S["actions"]["activities"]:
+            available = get_available_activities(state, now)
+            act_options = [a["name"] for a in available] + [S["actions"]["back"]]
+            render_menu(act_options)
+            idx = get_choice(act_options)
+            if idx < len(available):
+                start_activity(state, available[idx], now)
+                render_message(S["responses"]["activity_start"].format(
+                    name=available[idx]["name"],
+                    minutes=available[idx]["duration_minutes"],
+                ))
+
+        elif action == S["actions"]["cancel_activity"]:
+            cancel_activity(state)
+            render_message(S["responses"]["activity_cancel"])
 
         elif action == S["actions"]["apologize"]:
             state, result = apologize(state, now)
