@@ -1,0 +1,11 @@
+[
+  {"name": "Sport",            "key": "sport",   "duration_minutes": 60, "always": true,  "rewards": {"health": 15, "hygiene": -10}},
+  {"name": "Skincare",         "key": "skincare","duration_minutes": 30, "always": true,  "rewards": {"hygiene": 25, "happiness": 5}},
+  {"name": "Studying",         "key": "studying","duration_minutes": 60, "always": true,  "rewards": {"happiness": 15}},
+  {"name": "Nap",              "key": "nap",     "duration_minutes": 45, "always": true,  "rewards": {"energy": 20}},
+  {"name": "Go to the park",   "key": "park",    "duration_minutes": 45, "always": false, "weather": "sunny",  "rewards": {"happiness": 20, "health": 10}},
+  {"name": "Watch a movie",    "key": "movie",   "duration_minutes": 90, "always": false, "weather": "rainy",  "rewards": {"happiness": 20, "energy": 15}},
+  {"name": "Take a walk",      "key": "walk",    "duration_minutes": 30, "always": false, "weather": "cloudy", "rewards": {"health": 10, "hygiene": 10}},
+  {"name": "Stay in & read",   "key": "read",    "duration_minutes": 60, "always": false, "weather": "stormy", "rewards": {"happiness": 20}},
+  {"name": "Build a snowman",  "key": "snowman", "duration_minutes": 45, "always": false, "weather": "snowy",  "rewards": {"happiness": 20, "energy": 10}}
+]
