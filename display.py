@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 
 import pygame
 
@@ -36,6 +37,7 @@ _TEXT_COLOR   = (220, 220, 220)
 _DIM_TEXT     = (130, 130, 130)
 _HIGHLIGHT    = (255, 255, 100)
 _STAT_COLORS  = {}  # Initialized in init()
+_TOP_BAR_H    = 30
 
 
 # ── public API ────────────────────────────────────────────────────────────────
@@ -56,6 +58,7 @@ def init(config: dict, assets: Assets) -> None:
         S["ui"]["stat_happiness"]: (255, 220,   0),
         S["ui"]["stat_energy"]:    (100, 200, 255),
         S["ui"]["stat_health"]:    (255,  80,  80),
+        S["ui"]["stat_hygiene"]:   (100, 220, 180),
     }
 
     if config.get("hardware") == "pi":
@@ -89,10 +92,11 @@ def init(config: dict, assets: Assets) -> None:
     _scale = _get_scale()
 
 
-def render_state(state: EvaState) -> None:
-    """Draw Eva + icon row on the main screen."""
+def render_state(state: EvaState, now: datetime) -> None:
+    """Draw Eva + top bar + icon row on the main screen."""
     _canvas.fill(_BG_COLOR)
     _draw_background()
+    _draw_top_bar(state, now)
     _draw_eva(state)
     _draw_icon_row()
     _present()
@@ -115,9 +119,10 @@ def render_stats_overlay(state: EvaState) -> None:
         (S["ui"]["stat_happiness"], state.happiness),
         (S["ui"]["stat_energy"],    state.energy),
         (S["ui"]["stat_health"],    state.health),
+        (S["ui"]["stat_hygiene"],   state.hygiene),
     ]
     for i, (label, value) in enumerate(stats):
-        _draw_stat_row(label, value, 65 + i * 50, _STAT_COLORS[label], font_s)
+        _draw_stat_row(label, value, 55 + i * 42, _STAT_COLORS[label], font_s)
 
     hint = font_h.render(S["ui"]["stats_close_hint"], True, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
@@ -134,6 +139,64 @@ def render_sleeping() -> None:
     sub = font.render(S["ui"]["sleeping_hint"], True, _DIM_TEXT)
     _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
     _canvas.blit(sub, (_W // 2 - sub.get_width() // 2, _H -  85))
+    _present()
+
+
+def render_activity_busy(state: EvaState, now: datetime, remaining_seconds: float) -> None:
+    """Show Eva with a countdown overlay while a timed activity is in progress."""
+    S = get_strings()
+    _canvas.fill(_BG_COLOR)
+    _draw_background()
+    _draw_top_bar(state, now)
+    _draw_eva(state)
+    _draw_icon_row()
+    _draw_overlay_bg()
+    font_t = _fonts[26]
+    font_s = _fonts[22]
+    font_h = _fonts[18]
+    title = font_t.render(S["ui"]["activity_busy_title"], True, _TEXT_COLOR)
+    _canvas.blit(title, (_W // 2 - title.get_width() // 2, _TOP_BAR_H + 20))
+    task_surf = font_s.render(state.active_task, True, _HIGHLIGHT)
+    _canvas.blit(task_surf, (_W // 2 - task_surf.get_width() // 2, _TOP_BAR_H + 55))
+    mins = int(remaining_seconds) // 60
+    secs = int(remaining_seconds) % 60
+    countdown = font_t.render(f"{mins:02d}:{secs:02d}", True, _HIGHLIGHT)
+    _canvas.blit(countdown, (_W // 2 - countdown.get_width() // 2, _H // 2 - 20))
+    hint = font_h.render(S["ui"]["activity_cancel_hint"], True, _DIM_TEXT)
+    _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
+    _present()
+
+
+def render_collectables_gallery(collectables: list[str]) -> None:
+    """Show all collectables: earned ones named, unearned ones shown as ???."""
+    from collectables import ALL_COLLECTABLES
+    S = get_strings()
+    _save_snapshot()
+    _draw_overlay_bg()
+    font_t = _fonts[26]
+    font_s = _fonts[18]
+    title = font_t.render(S["ui"]["gallery_header"], True, _TEXT_COLOR)
+    _canvas.blit(title, (_W // 2 - title.get_width() // 2, 15))
+    if not ALL_COLLECTABLES:
+        empty = font_s.render(S["ui"]["gallery_empty"], True, _DIM_TEXT)
+        _canvas.blit(empty, (_W // 2 - empty.get_width() // 2, _H // 2))
+    else:
+        items_per_row = 2
+        row_h = 36
+        start_y = 55
+        col_w = _W // items_per_row
+        for i, name in enumerate(ALL_COLLECTABLES):
+            row = i // items_per_row
+            col = i % items_per_row
+            x = 8 + col * col_w
+            y = start_y + row * row_h
+            earned = name in collectables
+            color = _TEXT_COLOR if earned else (60, 60, 60)
+            display_name = name if earned else "???"
+            surf = font_s.render(display_name, True, color)
+            _canvas.blit(surf, (x, y))
+    hint = font_s.render(S["ui"]["stats_close_hint"], True, _DIM_TEXT)
+    _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
     _present()
 
 
@@ -176,7 +239,7 @@ def clear_screen() -> None:
 
 def set_selected_icon(idx: int) -> None:
     global _selected_icon
-    _selected_icon = idx % 2
+    _selected_icon = idx % 3
 
 
 def get_selected_icon() -> int:
@@ -227,6 +290,19 @@ def _draw_background() -> None:
         _canvas.blit(bg, (0, 0))
 
 
+def _draw_top_bar(state: EvaState, now: datetime) -> None:
+    from weather import get_weather_label
+    S = get_strings()
+    font = _fonts[18]
+    pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, 0, _W, _TOP_BAR_H))
+    if state.weather:
+        w_surf = font.render(get_weather_label(state.weather), True, _TEXT_COLOR)
+        _canvas.blit(w_surf, (8, (_TOP_BAR_H - w_surf.get_height()) // 2))
+    time_str = now.strftime("%H:%M")
+    t_surf = font.render(time_str, True, _TEXT_COLOR)
+    _canvas.blit(t_surf, (_W - t_surf.get_width() - 8, (_TOP_BAR_H - t_surf.get_height()) // 2))
+
+
 def _get_current_state_name(state: EvaState) -> str:
     if state.is_locked_out:
         return "grumpy"
@@ -268,13 +344,13 @@ def _draw_eva_sprite(state_name: str) -> None:
     frames = get_frames(_assets, state_name)
     idx    = _advance_frame(state_name)
     sprite = frames[idx]
-    char_h = _H - 50
+    char_h = _H - 50 - _TOP_BAR_H
     rw, rh = sprite.get_size()
     scale  = min((char_h * 0.70) / rh, (_W * 0.70) / rw)
     sw     = max(1, int(rw * scale))
     sh     = max(1, int(rh * scale))
     scaled = pygame.transform.scale(sprite, (sw, sh))
-    _canvas.blit(scaled, ((_W - sw) // 2, (char_h - sh) // 2))
+    _canvas.blit(scaled, ((_W - sw) // 2, _TOP_BAR_H + (char_h - sh) // 2))
 
 
 def _draw_icon_row() -> None:
@@ -282,7 +358,11 @@ def _draw_icon_row() -> None:
     iy = _H - 50
     pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, iy, _W, 50))
     font = _fonts[18]
-    icons = [("icon_stats", S["ui"]["icon_stats"], _W // 4), ("icon_menu", S["ui"]["icon_menu"], 3 * _W // 4)]
+    icons = [
+        ("icon_stats",   S["ui"]["icon_stats"],      _W // 6),
+        ("icon_menu",    S["ui"]["icon_menu"],        _W // 2),
+        ("icon_gallery", S["ui"]["icon_collection"], 5 * _W // 6),
+    ]
     for i, (tex, label, cx) in enumerate(icons):
         selected = (i == _selected_icon)
         color    = _HIGHLIGHT if selected else (60, 60, 60)

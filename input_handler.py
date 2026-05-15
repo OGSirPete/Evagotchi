@@ -27,22 +27,27 @@ def init(config: dict, assets: Assets) -> None:
 
 def get_icon_action() -> str:
     """Navigate the icon row with Left/Right, confirm with Select.
-    Returns 'stats' or 'menu'.
+    Returns 'stats', 'menu', or 'gallery'.
     """
     from display import set_selected_icon, get_selected_icon, redraw_icon_row
     while True:
         btn = _wait_for_button()
         if btn == "left":
-            set_selected_icon(0)
+            set_selected_icon((get_selected_icon() - 1) % 3)
             play_sfx(_assets, "button_nav")
             redraw_icon_row()
         elif btn == "right":
-            set_selected_icon(1)
+            set_selected_icon((get_selected_icon() + 1) % 3)
             play_sfx(_assets, "button_nav")
             redraw_icon_row()
         elif btn == "select":
             play_sfx(_assets, "button_select")
-            return "stats" if get_selected_icon() == 0 else "menu"
+            idx = get_selected_icon()
+            if idx == 0:
+                return "stats"
+            if idx == 1:
+                return "menu"
+            return "gallery"
 
 
 def get_choice(options: list[str]) -> int:
