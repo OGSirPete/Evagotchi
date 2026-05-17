@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time
 from datetime import datetime
+from pathlib import Path
 
 import pygame
 
@@ -38,6 +39,7 @@ _DIM_TEXT     = (130, 130, 130)
 _HIGHLIGHT    = (255, 255, 100)
 _STAT_COLORS  = {}  # Initialized in init()
 _TOP_BAR_H    = 30
+_FONT_PATH    = str(Path(__file__).parent / "assets" / "PressStart2P-Regular.ttf")
 
 
 # ── public API ────────────────────────────────────────────────────────────────
@@ -75,12 +77,8 @@ def init(config: dict, assets: Assets) -> None:
         pass
 
     _fonts = {
-        18: pygame.font.SysFont(None, 18),
-        22: pygame.font.SysFont(None, 22),
-        24: pygame.font.SysFont(None, 24),
-        26: pygame.font.SysFont(None, 26),
-        28: pygame.font.SysFont(None, 28),
-        30: pygame.font.SysFont(None, 30),
+         8: pygame.font.Font(_FONT_PATH,  8),
+        16: pygame.font.Font(_FONT_PATH, 16),
     }
 
     scale   = _get_scale()
@@ -107,11 +105,11 @@ def render_stats_overlay(state: EvaState) -> None:
     S = get_strings()
     _save_snapshot()
     _draw_overlay_bg()
-    font_t = _fonts[30]
-    font_s = _fonts[22]
-    font_h = _fonts[18]
+    font_t = _fonts[16]
+    font_s = _fonts[8]
+    font_h = _fonts[8]
 
-    title = font_t.render(S["ui"]["stats_header"], True, _TEXT_COLOR)
+    title = font_t.render(S["ui"]["stats_header"], False, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 20))
 
     stats = [
@@ -124,7 +122,7 @@ def render_stats_overlay(state: EvaState) -> None:
     for i, (label, value) in enumerate(stats):
         _draw_stat_row(label, value, 55 + i * 42, _STAT_COLORS[label], font_s)
 
-    hint = font_h.render(S["ui"]["stats_close_hint"], True, _DIM_TEXT)
+    hint = font_h.render(S["ui"]["stats_close_hint"], False, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
     _present()
 
@@ -134,9 +132,9 @@ def render_sleeping() -> None:
     S = get_strings()
     _canvas.fill((5, 5, 20))
     _draw_eva_sprite("sleeping")
-    font = _fonts[24]
-    msg = font.render(S["ui"]["sleeping_message"],   True, (100, 100, 200))
-    sub = font.render(S["ui"]["sleeping_hint"], True, _DIM_TEXT)
+    font = _fonts[8]
+    msg = font.render(S["ui"]["sleeping_message"],   False, (100, 100, 200))
+    sub = font.render(S["ui"]["sleeping_hint"], False, _DIM_TEXT)
     _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
     _canvas.blit(sub, (_W // 2 - sub.get_width() // 2, _H -  85))
     _present()
@@ -151,18 +149,19 @@ def render_activity_busy(state: EvaState, now: datetime, remaining_seconds: floa
     _draw_eva(state)
     _draw_icon_row()
     _draw_overlay_bg()
-    font_t = _fonts[26]
-    font_s = _fonts[22]
-    font_h = _fonts[18]
-    title = font_t.render(S["ui"]["activity_busy_title"], True, _TEXT_COLOR)
+    font_t  = _fonts[8]
+    font_s  = _fonts[8]
+    font_h  = _fonts[8]
+    font_cd = _fonts[16]
+    title = font_t.render(S["ui"]["activity_busy_title"], False, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, _TOP_BAR_H + 20))
-    task_surf = font_s.render(state.active_task, True, _HIGHLIGHT)
+    task_surf = font_s.render(state.active_task, False, _HIGHLIGHT)
     _canvas.blit(task_surf, (_W // 2 - task_surf.get_width() // 2, _TOP_BAR_H + 55))
     mins = int(remaining_seconds) // 60
     secs = int(remaining_seconds) % 60
-    countdown = font_t.render(f"{mins:02d}:{secs:02d}", True, _HIGHLIGHT)
+    countdown = font_cd.render(f"{mins:02d}:{secs:02d}", False, _HIGHLIGHT)
     _canvas.blit(countdown, (_W // 2 - countdown.get_width() // 2, _H // 2 - 20))
-    hint = font_h.render(S["ui"]["activity_cancel_hint"], True, _DIM_TEXT)
+    hint = font_h.render(S["ui"]["activity_cancel_hint"], False, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
     _present()
 
@@ -173,12 +172,12 @@ def render_collectables_gallery(collectables: list[str]) -> None:
     S = get_strings()
     _save_snapshot()
     _draw_overlay_bg()
-    font_t = _fonts[26]
-    font_s = _fonts[18]
-    title = font_t.render(S["ui"]["gallery_header"], True, _TEXT_COLOR)
+    font_t = _fonts[16]
+    font_s = _fonts[8]
+    title = font_t.render(S["ui"]["gallery_header"], False, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 15))
     if not ALL_COLLECTABLES:
-        empty = font_s.render(S["ui"]["gallery_empty"], True, _DIM_TEXT)
+        empty = font_s.render(S["ui"]["gallery_empty"], False, _DIM_TEXT)
         _canvas.blit(empty, (_W // 2 - empty.get_width() // 2, _H // 2))
     else:
         items_per_row = 2
@@ -193,9 +192,9 @@ def render_collectables_gallery(collectables: list[str]) -> None:
             earned = name in collectables
             color = _TEXT_COLOR if earned else (60, 60, 60)
             display_name = name if earned else "???"
-            surf = font_s.render(display_name, True, color)
+            surf = font_s.render(display_name, False, color)
             _canvas.blit(surf, (x, y))
-    hint = font_s.render(S["ui"]["stats_close_hint"], True, _DIM_TEXT)
+    hint = font_s.render(S["ui"]["stats_close_hint"], False, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
     _present()
 
@@ -217,15 +216,16 @@ def render_message(msg: str) -> None:
     _happy_until = time.time() + happy_ms / 1000.0
 
     _draw_overlay_bg()
-    font = _fonts[26]
-    hint = _fonts[18]
+    font = _fonts[8]
+    hint = _fonts[8]
     lines = _wrap_text(msg, font, _W - 40)
-    y = _H // 2 - len(lines) * 18
+    line_h = font.get_height() + 4
+    y = _H // 2 - len(lines) * line_h // 2
     for line in lines:
-        surf = font.render(f'"{line}"', True, _TEXT_COLOR)
+        surf = font.render(f'"{line}"', False, _TEXT_COLOR)
         _canvas.blit(surf, (_W // 2 - surf.get_width() // 2, y))
-        y += 34
-    h = hint.render(S["ui"]["message_continue_hint"], True, _DIM_TEXT)
+        y += line_h
+    h = hint.render(S["ui"]["message_continue_hint"], False, _DIM_TEXT)
     _canvas.blit(h, (_W // 2 - h.get_width() // 2, _H - 50))
     _present()
 
@@ -293,13 +293,13 @@ def _draw_background() -> None:
 def _draw_top_bar(state: EvaState, now: datetime) -> None:
     from weather import get_weather_label
     S = get_strings()
-    font = _fonts[18]
+    font = _fonts[8]
     pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, 0, _W, _TOP_BAR_H))
     if state.weather:
-        w_surf = font.render(get_weather_label(state.weather), True, _TEXT_COLOR)
+        w_surf = font.render(get_weather_label(state.weather), False, _TEXT_COLOR)
         _canvas.blit(w_surf, (8, (_TOP_BAR_H - w_surf.get_height()) // 2))
     time_str = now.strftime("%H:%M")
-    t_surf = font.render(time_str, True, _TEXT_COLOR)
+    t_surf = font.render(time_str, False, _TEXT_COLOR)
     _canvas.blit(t_surf, (_W - t_surf.get_width() - 8, (_TOP_BAR_H - t_surf.get_height()) // 2))
 
 
@@ -357,7 +357,7 @@ def _draw_icon_row() -> None:
     S = get_strings()
     iy = _H - 50
     pygame.draw.rect(_canvas, _ICON_ROW_BG, (0, iy, _W, 50))
-    font = _fonts[18]
+    font = _fonts[8]
     icons = [
         ("icon_stats",   S["ui"]["icon_stats"],      _W // 6),
         ("icon_menu",    S["ui"]["icon_menu"],        _W // 2),
@@ -371,7 +371,7 @@ def _draw_icon_row() -> None:
         if frames and frames[0]:
             icon = pygame.transform.scale(frames[0], (26, 24))
             _canvas.blit(icon, (cx - 13, iy + 7))
-        lbl = font.render(label, True, _HIGHLIGHT if selected else _DIM_TEXT)
+        lbl = font.render(label, False, _HIGHLIGHT if selected else _DIM_TEXT)
         _canvas.blit(lbl, (cx - lbl.get_width() // 2, iy + 36))
 
 
@@ -383,30 +383,30 @@ def _draw_overlay_bg() -> None:
 
 def _draw_stat_row(label: str, value: float, y: int, color: tuple, font: pygame.font.Font) -> None:
     bar_x, bar_w, bar_h = 90, _W - 110, 11
-    lbl = font.render(label, True, _TEXT_COLOR)
+    lbl = font.render(label, False, _TEXT_COLOR)
     _canvas.blit(lbl, (10, y))
     pygame.draw.rect(_canvas, (40, 40, 40), (bar_x, y + 3, bar_w, bar_h))
     filled = int(max(0.0, min(100.0, value)) / 100.0 * bar_w)
     if filled > 0:
         pygame.draw.rect(_canvas, color, (bar_x, y + 3, filled, bar_h))
-    val = font.render(str(int(value)), True, _TEXT_COLOR)
+    val = font.render(str(int(value)), False, _TEXT_COLOR)
     _canvas.blit(val, (_W - 4 - val.get_width(), y))
 
 
 def _draw_menu_overlay(options: list[str], selected: int) -> None:
     S = get_strings()
     _draw_overlay_bg()
-    font_t = _fonts[26]
-    font_i = _fonts[28]
-    font_h = _fonts[18]
+    font_t = _fonts[8]
+    font_i = _fonts[8]
+    font_h = _fonts[8]
 
-    title = font_t.render(S["ui"]["menu_header"], True, _TEXT_COLOR)
+    title = font_t.render(S["ui"]["menu_header"], False, _TEXT_COLOR)
     _canvas.blit(title, (_W // 2 - title.get_width() // 2, 30))
 
-    item = font_i.render(f"< {options[selected]} >", True, _HIGHLIGHT)
+    item = font_i.render(f"< {options[selected]} >", False, _HIGHLIGHT)
     _canvas.blit(item, (_W // 2 - item.get_width() // 2, _H // 2 - 20))
 
-    hint = font_h.render(S["ui"]["menu_confirm_hint"], True, _DIM_TEXT)
+    hint = font_h.render(S["ui"]["menu_confirm_hint"], False, _DIM_TEXT)
     _canvas.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
 
 
