@@ -33,16 +33,16 @@
   },
   "responses": {
     "feed": "Mmmm, {name}!",
-    "gift": "Oh, {name}! Gracias! 🎁",
-    "gift_consumable": "{name} guardado! Eva lo usará cuando lo necesite. 💝",
-    "inventory_used": "Eva usó su {name}! ✨",
-    "sleep": "Buenas noches... 💤",
+    "gift": "Oh, {name}! Gracias!",
+    "gift_consumable": "{name} guardado! Eva lo usara cuando lo necesite.",
+    "inventory_used": "Eva uso su {name}!",
+    "sleep": "Buenas noches...",
     "apology_not_upset": "Eva no está enfadada ahora.",
     "apology_cooldown": "Eva necesita {remaining}s antes de estar lista para escuchar tus disculpas.",
     "activity_start": "{name} empezado! Vuelve en {minutes} min.",
-    "activity_complete": "{name} completado! 🎉",
+    "activity_complete": "{name} completado!",
     "activity_cancel": "Actividad cancelada.",
-    "collectable_earned": "Eva te regaló: {name}! 🎁"
+    "collectable_earned": "Eva te regalo: {name}!"
   },
   "minigames": {
     "menu_reaction": "Juego de reflejos",
@@ -51,23 +51,23 @@
     "reaction_get_ready": "Preparate...",
     "reaction_press_now": ">>> PULSA AHORA! <<<",
     "reaction_result": "Tiempo: {elapsed:.2f}s  ({outcome})",
-    "reaction_win_outcome": "GANASTE! 🎉",
-    "reaction_lose_outcome": "MUY LENTO 😔",
+    "reaction_win_outcome": "GANASTE!",
+    "reaction_lose_outcome": "MUY LENTO",
     "trivia_no_questions": "No hay preguntas de trivia disponibles.",
-    "trivia_correct": "Correcto! 🎉",
+    "trivia_correct": "Correcto!",
     "trivia_wrong": "Incorrecto. Era: {correct}",
     "rps_intro": "Piedra, Papel, Tijeras — mejor de 3!",
     "rps_tie": "Eva eligio: {eva_move}\nEmpate!",
     "rps_player_wins_round": "Eva eligio: {eva_move}\nGanaste esta ronda!",
     "rps_eva_wins_round": "Eva eligio: {eva_move}\nEva gana esta ronda!",
-    "rps_player_wins": "Ganaste! Eva esta feliz. 🎉",
-    "rps_eva_wins": "Eva gana! Y te lo restriega 😏"
+    "rps_player_wins": "Ganaste! Eva esta feliz.",
+    "rps_eva_wins": "Eva gana! Y te lo restriega."
   },
   "weather": {
-    "sunny":  "☀ Soleado",
-    "rainy":  "🌧 Lluvioso",
-    "cloudy": "☁ Nublado",
-    "stormy": "⛈ Tormentoso",
-    "snowy":  "🌨 Nevado"
+    "sunny":  "Sol - Soleado",
+    "rainy":  "Lluvia - Lluvioso",
+    "cloudy": "Nubes - Nublado",
+    "stormy": "Torm. - Tormentoso",
+    "snowy":  "Nieve - Nevado"
   }
 }

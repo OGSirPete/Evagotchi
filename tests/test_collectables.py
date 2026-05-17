@@ -88,16 +88,16 @@ def test_first_run_does_not_score():
 def test_award_badge_first_time():
     state = EvaState()
     result = award_activity_badge(state)
-    assert result == "🏅 Activity Badge"
-    assert "🏅 Activity Badge" in state.player_collectables
+    assert result == "Medalla"
+    assert "Medalla" in state.player_collectables
 
 
 def test_award_badge_not_duplicated():
     state = EvaState()
-    state.player_collectables = ["🏅 Activity Badge"]
+    state.player_collectables = ["Medalla"]
     result = award_activity_badge(state)
     assert result is None
-    assert state.player_collectables.count("🏅 Activity Badge") == 1
+    assert state.player_collectables.count("Medalla") == 1
 
 
 # --- check_milestones ---
@@ -105,53 +105,53 @@ def test_award_badge_not_duplicated():
 def test_handwritten_note_at_streak_3():
     state = EvaState(care_streak=3, life_stage=LifeStage.TEEN)
     earned = check_milestones(state)
-    assert "💌 Handwritten Note" in earned
-    assert "💌 Handwritten Note" in state.player_collectables
+    assert "Nota Escrita" in earned
+    assert "Nota Escrita" in state.player_collectables
 
 
 def test_ribbon_at_streak_7():
     state = EvaState(care_streak=7, life_stage=LifeStage.TEEN)
     earned = check_milestones(state)
-    assert "🎀 Ribbon" in earned
+    assert "Lazo" in earned
 
 
 def test_gold_star_all_stats_80():
     state = EvaState(hunger=80.0, happiness=80.0, energy=80.0,
                      health=80.0, hygiene=80.0, life_stage=LifeStage.TEEN)
     earned = check_milestones(state)
-    assert "🌟 Gold Star" in earned
+    assert "Estrella de Oro" in earned
 
 
 def test_gold_star_not_earned_below_80():
     state = EvaState(hunger=79.9, happiness=80.0, energy=80.0,
                      health=80.0, hygiene=80.0, life_stage=LifeStage.TEEN)
     earned = check_milestones(state)
-    assert "🌟 Gold Star" not in earned
+    assert "Estrella de Oro" not in earned
 
 
 def test_little_mirror_at_5_gifts():
     state = EvaState(life_stage=LifeStage.TEEN)
     state.gifts_given_names = ["A", "B", "C", "D", "E"]
     earned = check_milestones(state)
-    assert "🪞 Little Mirror" in earned
+    assert "Espejito" in earned
 
 
 def test_birthday_cake_adult_stage():
     state = EvaState(life_stage=LifeStage.ADULT)
     earned = check_milestones(state)
-    assert "🎂 Birthday Cake Drawing" in earned
+    assert "Dibujo de Tarta" in earned
 
 
 def test_crystal_all_stats_100():
     state = EvaState(hunger=100.0, happiness=100.0, energy=100.0,
                      health=100.0, hygiene=100.0, life_stage=LifeStage.TEEN)
     earned = check_milestones(state)
-    assert "💎 Crystal" in earned
+    assert "Cristal" in earned
 
 
 def test_milestones_not_duplicated():
     state = EvaState(care_streak=3, life_stage=LifeStage.TEEN)
-    state.player_collectables = ["💌 Handwritten Note"]
+    state.player_collectables = ["Nota Escrita"]
     earned = check_milestones(state)
-    assert "💌 Handwritten Note" not in earned
-    assert state.player_collectables.count("💌 Handwritten Note") == 1
+    assert "Nota Escrita" not in earned
+    assert state.player_collectables.count("Nota Escrita") == 1

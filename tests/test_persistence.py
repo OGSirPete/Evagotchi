@@ -144,10 +144,10 @@ def test_save_and_load_player_inventory(tmp_save):
 
 
 def test_save_and_load_player_collectables(tmp_save):
-    state = EvaState(player_collectables=["💌 Handwritten Note"])
+    state = EvaState(player_collectables=["Nota Escrita"])
     save(state, tmp_save)
     loaded, _ = load(tmp_save)
-    assert loaded.player_collectables == ["💌 Handwritten Note"]
+    assert loaded.player_collectables == ["Nota Escrita"]
 
 
 def test_save_and_load_care_streak(tmp_save):

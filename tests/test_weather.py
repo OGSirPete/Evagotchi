@@ -38,12 +38,12 @@ def test_rerolls_on_new_day():
 
 
 
-def test_weather_label_contains_emoji():
-    assert "☀" in get_weather_label("sunny")
-    assert "🌧" in get_weather_label("rainy")
-    assert "☁" in get_weather_label("cloudy")
-    assert "⛈" in get_weather_label("stormy")
-    assert "🌨" in get_weather_label("snowy")
+def test_weather_label_contains_text():
+    assert "Soleado" in get_weather_label("sunny")
+    assert "Lluvioso" in get_weather_label("rainy")
+    assert "Nublado" in get_weather_label("cloudy")
+    assert "Tormentoso" in get_weather_label("stormy")
+    assert "Nevado" in get_weather_label("snowy")
 
 
 def test_weather_label_unknown_returns_input():

@@ -7,13 +7,13 @@ from datetime import datetime
 from eva import EvaState, LifeStage
 
 ALL_COLLECTABLES = [
-    "💌 Handwritten Note",
-    "🎀 Ribbon",
-    "🌟 Gold Star",
-    "🏅 Activity Badge",
-    "🪞 Little Mirror",
-    "🎂 Birthday Cake Drawing",
-    "💎 Crystal",
+    "Nota Escrita",
+    "Lazo",
+    "Estrella de Oro",
+    "Medalla",
+    "Espejito",
+    "Dibujo de Tarta",
+    "Cristal",
 ]
 
 _CARE_STATS: tuple[str, ...] = ("hunger", "happiness", "energy", "health", "hygiene")
@@ -70,11 +70,11 @@ def update_care_streak(state: EvaState, now: datetime) -> None:
 
 
 def award_activity_badge(state: EvaState) -> str | None:
-    """Award 🏅 Activity Badge the first time an activity completes.
+    """Award 'Medalla' the first time an activity completes.
 
     Returns the name if awarded, else None.
     """
-    name = "🏅 Activity Badge"
+    name = "Medalla"
     if name not in state.player_collectables:
         state.player_collectables.append(name)
         return name
@@ -91,16 +91,16 @@ def check_milestones(state: EvaState) -> list[str]:
             earned.append(name)
 
     if state.care_streak >= 3:
-        award("💌 Handwritten Note")
+        award("Nota Escrita")
     if state.care_streak >= 7:
-        award("🎀 Ribbon")
+        award("Lazo")
     if all(getattr(state, s) >= 80.0 for s in _CARE_STATS):
-        award("🌟 Gold Star")
+        award("Estrella de Oro")
     if len(state.gifts_given_names) >= 5:
-        award("🪞 Little Mirror")
+        award("Espejito")
     if state.life_stage == LifeStage.ADULT:
-        award("🎂 Birthday Cake Drawing")
+        award("Dibujo de Tarta")
     if all(getattr(state, s) >= 100.0 for s in _CARE_STATS):
-        award("💎 Crystal")
+        award("Cristal")
 
     return earned
