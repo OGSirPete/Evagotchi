@@ -1,6 +1,7 @@
 """Asset loader — loads and caches all textures and sounds at startup."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,10 +19,33 @@ _EVA_STATES = [
     "adult_idle", "adult_happy",
     "grumpy",     "sleeping",
 ]
-_UI_NAMES   = ["icon_stats", "icon_menu", "icon_selected",
+_UI_NAMES   = ["icon_stats", "icon_menu", "icon_selected", "icon_gallery",
                "bar_fill", "bar_empty", "background", "overlay_bg"]
 _SFX_NAMES  = ["button_nav", "button_select", "feed", "gift", "grumpy", "apology"]
 _MUSIC_NAMES = ["win_jingle"]
+
+# Eva sprite sheet: which spritesheet file to use for each life stage.
+# All three stages share the same model for now.
+# States without a life-stage prefix (grumpy, sleeping) are listed explicitly.
+_EVA_SPRITESHEETS: dict[str, str] = {
+    "baby":     "Eva Test",
+    "teen":     "Eva Test",
+    "adult":    "Eva Test",
+    "grumpy":   "Eva Test",
+    "sleeping": "Eva Test",
+}
+
+# Maps each game-state name to a (direction, animation) clip in the sprite sheet.
+_EVA_STATE_CLIPS: dict[str, tuple[str, str]] = {
+    "baby_idle":   ("down", "idle"),
+    "baby_happy":  ("down", "walk"),
+    "teen_idle":   ("down", "idle"),
+    "teen_happy":  ("down", "walk"),
+    "adult_idle":  ("down", "idle"),
+    "adult_happy": ("down", "walk"),
+    "grumpy":      ("down", "idle"),
+    "sleeping":    ("down", "idle"),
+}
 
 
 @dataclass
@@ -75,12 +99,65 @@ def play_music(assets: "Assets | None", name: str) -> None:
 def _load_textures(assets: Assets) -> None:
     eva_dir = TEXTURES_DIR / "eva"
     ui_dir  = TEXTURES_DIR / "ui"
+    sheet_dir = TEXTURES_DIR / "TestTexturas"
+
+    # Pre-load all unique sprite sheets referenced by Eva stages.
+    _sheet_clips: dict[str, dict[str, list[pygame.Surface]]] = {}
+    for sheet_name in set(_EVA_SPRITESHEETS.values()):
+        png  = sheet_dir / f"{sheet_name}.png"
+        meta = sheet_dir / f"{sheet_name}.json"
+        if png.exists() and meta.exists():
+            _sheet_clips[sheet_name] = _load_spritesheet(png, meta, _FALLBACK_EVA_COLOR)
 
     for state in _EVA_STATES:
+        stage = state.split("_")[0]  # "baby" | "teen" | "adult" | "grumpy" | "sleeping"
+        sheet_name = _EVA_SPRITESHEETS.get(stage)
+        clip_key   = None
+        if sheet_name and state in _EVA_STATE_CLIPS:
+            direction, animation = _EVA_STATE_CLIPS[state]
+            clip_key = f"{direction}-{animation}"
+
+        if sheet_name and clip_key and sheet_name in _sheet_clips:
+            clips = _sheet_clips[sheet_name].get(clip_key)
+            if clips:
+                assets.textures[state] = clips
+                continue
+
+        # Fallback: individual PNG files.
         assets.textures[state] = _load_frames(eva_dir, state, _FALLBACK_EVA_COLOR)
 
     for name in _UI_NAMES:
         assets.textures[name] = [_load_surface(ui_dir / f"{name}.png", _FALLBACK_UI_COLOR)]
+
+
+def _load_spritesheet(
+    png_path: Path, json_path: Path, fallback_color: tuple
+) -> dict[str, list[pygame.Surface]]:
+    """Parse a sprite-sheet JSON + PNG and return clips keyed by '{direction}-{animation}'.
+
+    Each clip is a list of ``pygame.Surface`` objects in frame order.
+    Returns an empty dict on any error so callers can fall back gracefully.
+    """
+    try:
+        sheet = pygame.image.load(str(png_path))
+    except Exception:
+        return {}
+
+    try:
+        with open(json_path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        return {}
+
+    clips: dict[str, list[pygame.Surface]] = {}
+    for frame in data.get("frames", []):
+        key  = f"{frame['direction']}-{frame['animation']}"
+        w, h = frame["w"], frame["h"]
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        surf.blit(sheet, (0, 0), (frame["x"], frame["y"], w, h))
+        clips.setdefault(key, []).append(surf)
+
+    return clips
 
 
 def _load_frames(directory: Path, state: str, fallback_color: tuple) -> list[pygame.Surface]:

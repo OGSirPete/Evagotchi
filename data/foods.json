@@ -19,5 +19,12 @@
     "happiness_modifier": -5,
     "health_modifier": 5,
     "description": "Hay que alimentarse bien, aunque no es mi favorita..."
+  },
+  {
+    "name": "TEST",
+    "hunger_restore": 100,
+    "happiness_modifier": 100,
+    "health_modifier": 100,
+    "description": "RestauTodo"
   }
 ]

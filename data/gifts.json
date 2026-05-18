@@ -22,6 +22,18 @@
     "effect": {"stat": "hygiene", "amount": 25, "trigger_below": 30}
   },
   {
+    "name": "TESTLimpia",
+    "happiness_boost": 100,
+    "description": "LimpiaTodo",
+    "effect": {"stat": "hygiene", "amount": 100, "trigger_below": 100}
+  },
+  {
+    "name": "TESTEnergia",
+    "happiness_boost": 100,
+    "description": "EnergizaTodo",
+    "effect": {"stat": "energy", "amount": 100, "trigger_below": 100}
+  },
+  {
     "name": "Baño de burbujas",
     "happiness_boost": 5,
     "description": "Sales de baño relajantes. Perfectas para cuando esté sucia.",

@@ -105,6 +105,8 @@ def main() -> None:
     traits           = load_traits()
     trivia_questions = load_trivia()
     last_tick        = datetime.now()
+    fps              = config["screen"]["fps"]
+    frame_ms         = max(1, 1000 // fps)
 
     while True:
         now     = datetime.now()
@@ -119,7 +121,8 @@ def main() -> None:
             apply_decay(state, elapsed, sleeping=True)
             save(state)
             render_sleeping()
-            wait_for_any_key()
+            while poll_button(frame_ms) is None:
+                render_sleeping()
             continue
 
         # ── waking decay ──────────────────────────────────────────────────────
@@ -197,10 +200,10 @@ def main() -> None:
             continue
 
         else:
-            render_state(state, now)
+            pass  # rendering is handled inside get_icon_action via on_idle
 
         # ── icon navigation ───────────────────────────────────────────────────
-        icon = get_icon_action()
+        icon = get_icon_action(on_idle=lambda: render_state(state, datetime.now()))
         if icon == "stats":
             render_stats_overlay(state)
             wait_for_any_key()

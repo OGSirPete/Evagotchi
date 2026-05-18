@@ -25,21 +25,34 @@ def init(config: dict, assets: Assets) -> None:
         _gpio_select = Button(gpio.get("select", 22), pull_up=True, bounce_time=0.05)
 
 
-def get_icon_action() -> str:
+def get_icon_action(on_idle=None) -> str:
     """Navigate the icon row with Left/Right, confirm with Select.
+
+    If *on_idle* is provided it is called once per frame before polling,
+    keeping Eva animated while waiting for input.  Timing is governed by
+    ``_present()`` → ``clock.tick(fps)`` inside the callback; ``poll_button``
+    uses a near-zero timeout so it only pumps the event queue.
+
     Returns 'stats', 'menu', or 'gallery'.
     """
     from display import set_selected_icon, get_selected_icon, redraw_icon_row
     while True:
-        btn = _wait_for_button()
+        if on_idle is not None:
+            on_idle()
+            btn = poll_button(1)   # near-instant; timing driven by on_idle's clock.tick
+        else:
+            btn = _wait_for_button()
+
         if btn == "left":
             set_selected_icon((get_selected_icon() - 1) % 3)
             play_sfx(_assets, "button_nav")
-            redraw_icon_row()
+            if on_idle is None:
+                redraw_icon_row()  # full re-render via on_idle makes this redundant
         elif btn == "right":
             set_selected_icon((get_selected_icon() + 1) % 3)
             play_sfx(_assets, "button_nav")
-            redraw_icon_row()
+            if on_idle is None:
+                redraw_icon_row()
         elif btn == "select":
             play_sfx(_assets, "button_select")
             idx = get_selected_icon()
