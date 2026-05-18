@@ -107,6 +107,7 @@ def main() -> None:
     last_tick        = datetime.now()
     fps              = config["screen"]["fps"]
     frame_ms         = max(1, 1000 // fps)
+    manually_awake   = False
 
     while True:
         now     = datetime.now()
@@ -116,13 +117,21 @@ def main() -> None:
         state.life_stage = get_life_stage(state.first_boot_date, now)
         get_or_refresh_weather(state, now)
 
+        # reset manual wake once the natural wake time arrives
+        if not is_sleeping(now):
+            manually_awake = False
+
         # ── sleeping ──────────────────────────────────────────────────────────
-        if is_sleeping(now):
+        if is_sleeping(now) and not manually_awake:
             apply_decay(state, elapsed, sleeping=True)
             save(state)
             render_sleeping()
-            while poll_button(frame_ms) is None:
+            btn = None
+            while btn is None:
                 render_sleeping()
+                btn = poll_button(frame_ms)
+            if btn == "select":
+                manually_awake = True
             continue
 
         # ── waking decay ──────────────────────────────────────────────────────

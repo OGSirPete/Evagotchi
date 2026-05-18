@@ -133,10 +133,12 @@ def render_sleeping() -> None:
     _canvas.fill((5, 5, 20))
     _draw_eva_sprite("sleeping")
     font = _fonts[8]
-    msg = font.render(S["ui"]["sleeping_message"],   False, (100, 100, 200))
-    sub = font.render(S["ui"]["sleeping_hint"], False, _DIM_TEXT)
-    _canvas.blit(msg, (_W // 2 - msg.get_width() // 2, _H - 110))
-    _canvas.blit(sub, (_W // 2 - sub.get_width() // 2, _H -  85))
+    msg  = font.render(S["ui"]["sleeping_message"],   False, (100, 100, 200))
+    sub  = font.render(S["ui"]["sleeping_hint"],      False, _DIM_TEXT)
+    wake = font.render(S["ui"]["sleeping_wake_hint"], False, _DIM_TEXT)
+    _canvas.blit(msg,  (_W // 2 - msg.get_width()  // 2, _H - 120))
+    _canvas.blit(sub,  (_W // 2 - sub.get_width()  // 2, _H -  95))
+    _canvas.blit(wake, (_W // 2 - wake.get_width() // 2, _H -  65))
     _present()
 
 

@@ -16,6 +16,7 @@
     "icon_collection": "Colección",
     "sleeping_message": "Eva esta durmiendo…",
     "sleeping_hint": "Vuelve a las 8 AM.",
+    "sleeping_wake_hint": "[Select] despertar",
     "gallery_header": "   Colección   ",
     "gallery_empty": "Aún sin coleccionables.",
     "activity_busy_title": "Eva está ocupada…",
